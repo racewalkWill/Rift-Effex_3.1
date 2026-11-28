@@ -15,6 +15,7 @@ enum PGLMenuLabel: String {
     case Edge = "Edge Demo"
     case Tone = "Tone Demo"
     case Kaleidoscope = "Kaleidoscope Demo"
+    case Demos = "Demos"
     case Help = "Help..."
     case Privacy = "Privacy Policy"
     case Library = "Library..."
@@ -38,6 +39,7 @@ enum PGLMenuLabel: String {
             case .Edge: return NSLocalizedString("Edge Demo", comment: "Menu title")
             case .Tone: return NSLocalizedString("Tone Demo", comment: "Menu title")
             case .Kaleidoscope: return NSLocalizedString("Kaleidoscope Demo", comment: "Menu title")
+            case .Demos: return NSLocalizedString("Demos", comment: "Menu title")
             case .Help: return NSLocalizedString("Help...", comment: "Menu title")
             case .Privacy: return NSLocalizedString("Privacy Policy", comment: "Menu title")
             case .Library: return NSLocalizedString("Library...", comment: "Menu title")

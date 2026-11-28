@@ -337,18 +337,18 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                                     UIDeferredMenuElement.uncached { [weak self] completion in
                                         guard let self, let imageViewerController = self.imageController()
                                             else { completion([]); return }
-                                        let actions = [
-                                            UIAction.init(title: PGLMenuLabel.random.localizedTitle, image: UIImage(systemName: "folder"), identifier: PGLImageController.TemplateMenuIdentifier, discoverabilityTitle: "Template", attributes: [], state: UIMenuElement.State.off) {
+                                        let randomAction = UIAction.init(title: PGLMenuLabel.random.localizedTitle, image: UIImage(systemName: "folder"), identifier: PGLImageController.TemplateMenuIdentifier, discoverabilityTitle: "Template", attributes: [], state: UIMenuElement.State.off) {
                                                 [weak imageViewerController]
                                                 action in
                                                 guard let imageViewerController else { return }
                                                 imageViewerController.templateBtnAction(imageViewerController.templateBtn)
-                                            } ,
-                                            UIAction(title: PGLMenuLabel.Guide.localizedTitle , image: UIImage(systemName: "hourglass"), state: PGLDemo.GuideMode == true ? .on : .off, handler: { (action) in
-                                                PGLDemo.toggleGuideMode()
-                                                let stackNotification = Notification(name:PGLStackChange)
-                                                NotificationCenter.default.post(stackNotification)
-                                                        }),
+                                            }
+                                        let demoActions = [
+//                                            UIAction(title: PGLMenuLabel.Guide.localizedTitle , image: UIImage(systemName: "hourglass"), state: PGLDemo.GuideMode == true ? .on : .off, handler: { (action) in
+//                                                PGLDemo.toggleGuideMode()
+//                                                let stackNotification = Notification(name:PGLStackChange)
+//                                                NotificationCenter.default.post(stackNotification)
+//                                                        }),
                                             UIAction(title: PGLMenuLabel.Blend.localizedTitle, image:UIImage(systemName: imageName)) {
                                                 [weak imageViewerController]
                                                 action in
@@ -389,8 +389,9 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                                                 demoGenerator.kaleidoscopeTemplate(appStack: imageViewerController.appStack)
 
                                             },
-                                        ]// actions closing bracket
-                                        completion(actions)
+                                        ]// demoActions closing bracket
+                                        let demosMenu = UIMenu(title: PGLMenuLabel.Demos.localizedTitle, image: UIImage(systemName: imageName), children: demoActions)
+                                        completion([randomAction, demosMenu])
                                     } // closing uncached bracket
         ]) // ] is for childern and ) is for UIManu
 

@@ -1366,6 +1366,7 @@
     },
     "Demo bar button for samples with images from your Favorites" : {
       "comment" : "Help page instructions",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -1413,6 +1414,59 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "栏中的“演示”按钮可使用你的个人收藏中的图像生成示例"
+          }
+        }
+      }
+    },
+    "Demos" : {
+      "comment" : "Menu title",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ukázky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Demos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Demos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Démos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Demo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "デモ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Demos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "演示"
           }
         }
       }
@@ -2108,7 +2162,7 @@
       }
     },
     "Guide" : {
-      "comment" : "Help page title\nMenu title",
+      "comment" : "Menu title",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -4867,6 +4921,59 @@
         }
       }
     },
+    "Random Stack & Demo menu for examples using images from your Favorites Photo Library" : {
+      "comment" : "Help page instructions",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nabídka „Náhodně“ a „Ukázky“ pro příklady s obrázky z Oblíbených ve vaší knihovně fotek"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Menü „Zufällig“ & „Demos“ für Beispiele mit Bildern aus deinen Favoriten in der Fotomediathek"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Menú «Aleatorio» y «Demos» para ejemplos con imágenes de tus Favoritos de la fototeca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Menu « Aléatoire » et « Démos » pour des exemples avec des images de vos favoris de la photothèque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Menu “Casuale” e “Demo” per esempi con immagini dai tuoi Preferiti della libreria Foto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“ランダム”と“デモ”メニューで、写真ライブラリの“お気に入り”の画像を使った例を表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Menu “Aleatório” e “Demos” para exemplos com imagens dos seus Favoritos da Fototeca"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“随机”和“演示”菜单可使用你照片图库中个人收藏的图像生成示例"
+          }
+        }
+      }
+    },
     "Record" : {
       "comment" : "Menu title",
       "localizations" : {
@@ -6196,6 +6303,7 @@
     },
     "Settings - Swipe to 'Vary' values over time" : {
       "comment" : "Help page instructions",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -6243,6 +6351,59 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "设置 - 轻扫至“变化”以使数值随时间变化"
+          }
+        }
+      }
+    },
+    "Settings - Swipe to start 'Vary' animation" : {
+      "comment" : "Help page instructions",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nastavení - přejetím na „Animovat“ spustíte animaci"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Einstellungen – Streiche zu „Variieren“, um die Animation zu starten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ajustes - Desliza hacia «Variar» para iniciar la animación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Réglages – Balayez vers « Varier » pour lancer l’animation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impostazioni: scorri fino a “Varia” per avviare l’animazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "設定 - “変化”までスワイプすると、アニメーションが開始します"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ajustes - Deslize até “Variar” para iniciar a animação"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "设置 - 轻扫至“变化”以开始动画"
           }
         }
       }
@@ -6622,6 +6783,7 @@
     },
     "Tap 'Guide' & follow pointer steps" : {
       "comment" : "Help page instructions",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

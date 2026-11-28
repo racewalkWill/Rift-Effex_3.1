@@ -978,18 +978,18 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
         let contextMenu = UIMenu(title: "",
                                  children: [
                                     UIDeferredMenuElement.uncached { [weak self] completion in
-                                        let actions = [
-                                            UIAction.init(title: PGLMenuLabel.random.localizedTitle, image: UIImage(systemName: "plus.diamond"), identifier: PGLImageController.TemplateMenuIdentifier, discoverabilityTitle: "Template", attributes: [], state: UIMenuElement.State.off) {
+                                        let randomAction = UIAction.init(title: PGLMenuLabel.random.localizedTitle, image: UIImage(systemName: "plus.diamond"), identifier: PGLImageController.TemplateMenuIdentifier, discoverabilityTitle: "Template", attributes: [], state: UIMenuElement.State.off) {
                                                 [weak self ]
                                                 action in
                                                 guard let self else { return }
                                                 self.templateBtnAction(self.templateBtn)
-                                            } ,
-                                            UIAction(title: PGLMenuLabel.Guide.localizedTitle , image: UIImage(systemName: "flag.circle"), state: PGLDemo.GuideMode == true ? .on : .off, handler: { (action) in
-                                                PGLDemo.toggleGuideMode()
-                                                let stackNotification = Notification(name:PGLStackChange)
-                                                NotificationCenter.default.post(stackNotification)
-                                                        }),
+                                            }
+                                        let demoActions = [
+//                                            UIAction(title: PGLMenuLabel.Guide.localizedTitle , image: UIImage(systemName: "flag.circle"), state: PGLDemo.GuideMode == true ? .on : .off, handler: { (action) in
+//                                                PGLDemo.toggleGuideMode()
+//                                                let stackNotification = Notification(name:PGLStackChange)
+//                                                NotificationCenter.default.post(stackNotification)
+//                                                        }),
                                             UIAction(title: PGLMenuLabel.Blend.localizedTitle, image:UIImage(systemName: imageName)) {
                                                 [weak self ]
                                                 action in
@@ -1030,8 +1030,9 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
                                                 demoGenerator.kaleidoscopeTemplate(appStack: self.appStack)
 
                                             },
-                                        ]// actions closing bracket
-                                        completion(actions)
+                                        ]// demoActions closing bracket
+                                        let demosMenu = UIMenu(title: PGLMenuLabel.Demos.localizedTitle, image: UIImage(systemName: imageName), children: demoActions)
+                                        completion([randomAction, demosMenu])
                                     } // closing uncached bracket
         ]) // ] is for childern and ) is for UIManu
 

@@ -87,7 +87,7 @@ class PGLHelpPageController: UIPageViewController {
                                    helpText: String(localized: "Type title, album names. TAP 'Save' button. The stack saves to the Library AND a new image is saved to Photo Library", comment: "Help page instructions"))
 
         helpSections[6] = HelpInfo(helpTitle: String(localized: "Rift Effects", comment: "Help page title"), iPhoneImage: "iPhone7-ParmVary", iPadImage: "iPad9-PhotoPick",
-                                   helpText: String(localized: "Settings - Swipe to 'Vary' values over time", comment: "Help page instructions"))
+                                   helpText: String(localized: "Settings - Swipe to start 'Vary' animation", comment: "Help page instructions"))
 
         helpSections[7] = HelpInfo(helpTitle: String(localized: "Trash", comment: "Help page title"), iPhoneImage: "iPhone8-Trash", iPadImage: "iPad10-DemoBtn",
                                     helpText: String(localized: "Trash button - Start over and discard everything, OR keep selected images and remove all filters, OR keep all effex filters without images ", comment: "Help page instructions"))
@@ -97,10 +97,10 @@ class PGLHelpPageController: UIPageViewController {
 
 
         helpSections[9] = HelpInfo(helpTitle: String(localized: "Rift Effects", comment: "Help page title"), iPhoneImage: "iPhone10-DemoBtn", iPadImage: "iPad13-Demo",
-                                    helpText: String(localized: "Demo bar button for samples with images from your Favorites", comment: "Help page instructions"))
+                                    helpText: String(localized: "Random Stack & Demo menu for examples using images from your Favorites Photo Library", comment: "Help page instructions"))
 
-        helpSections[10] = HelpInfo(helpTitle: String(localized: "Guide", comment: "Help page title"), iPhoneImage: "iPhone01-Guide", iPadImage: "iPad1-Guide",
-                                   helpText: String(localized: "Tap 'Guide' & follow pointer steps", comment: "Help page instructions"))
+//        helpSections[10] = HelpInfo(helpTitle: String(localized: "Guide", comment: "Help page title"), iPhoneImage: "iPhone01-Guide", iPadImage: "iPad1-Guide",
+//                                   helpText: String(localized: "Tap 'Guide' & follow pointer steps", comment: "Help page instructions"))
 
 
     }
