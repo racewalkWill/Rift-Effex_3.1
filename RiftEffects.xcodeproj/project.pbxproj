@@ -33,6 +33,7 @@
 		A32F213B283BBAF1006C026F /* PGLNavPrimaryController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32F213A283BBAF1006C026F /* PGLNavPrimaryController.swift */; };
 		A32F213D283BBF3A006C026F /* PGLFilterImageContainerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32F213C283BBF3A006C026F /* PGLFilterImageContainerController.swift */; };
 		A332E23130C07C78006C4E93 /* PGLToneCurvePointTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */; };
+		A332E23330C0AA3D006C4E93 /* PGLMissingPhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A332E23230C0AA3D006C4E93 /* PGLMissingPhotoTests.swift */; };
 		A33BD1B129626597007D3527 /* PGLButtonCellUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33BD1B029626597007D3527 /* PGLButtonCellUI.swift */; };
 		A33C441D28E8D4E50096E7EE /* PGLSequencedFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33C441C28E8D4E50096E7EE /* PGLSequencedFilters.swift */; };
 		A33E82032B15458D008F79B3 /* PGLScaleFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33E82022B15458D008F79B3 /* PGLScaleFrame.swift */; };
@@ -85,7 +86,6 @@
 		A37D84F42F4226D70058669F /* PGLKenBurnsFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37D84F32F4226D70058669F /* PGLKenBurnsFilter.swift */; };
 		A37D91512D5CEFC1006E1426 /* PGLRectangleFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37D91502D5CEFC1006E1426 /* PGLRectangleFilter.swift */; };
 		A37D91552D5CF0FC006E1426 /* PGLDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37D91542D5CF0FB006E1426 /* PGLDetector.swift */; };
-		A37D91652D5CF166006E1426 /* en.lproj in Resources */ = {isa = PBXBuildFile; fileRef = A37D915D2D5CF166006E1426 /* en.lproj */; };
 		A37D91682D5CF166006E1426 /* Root.plist in Resources */ = {isa = PBXBuildFile; fileRef = A37D915F2D5CF166006E1426 /* Root.plist */; };
 		A3811BFB2DC505D500A1A178 /* CIBlendText.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3811BFA2DC505D500A1A178 /* CIBlendText.swift */; };
 		A3811BFF2DC56D7100A1A178 /* PGLDetectorFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3811BFE2DC56D7100A1A178 /* PGLDetectorFilter.swift */; };
@@ -267,7 +267,8 @@
 		A32F2138283BBA83006C026F /* PGLNavSecondaryController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLNavSecondaryController.swift; sourceTree = "<group>"; };
 		A32F213A283BBAF1006C026F /* PGLNavPrimaryController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLNavPrimaryController.swift; sourceTree = "<group>"; };
 		A32F213C283BBF3A006C026F /* PGLFilterImageContainerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLFilterImageContainerController.swift; sourceTree = "<group>"; };
-		A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */ = {isa = PBXFileReference; path = PGLToneCurvePointTests.swift; sourceTree = "<group>"; };
+		A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLToneCurvePointTests.swift; sourceTree = "<group>"; };
+		A332E23230C0AA3D006C4E93 /* PGLMissingPhotoTests.swift */ = {isa = PBXFileReference; path = PGLMissingPhotoTests.swift; sourceTree = "<group>"; };
 		A33BD1B029626597007D3527 /* PGLButtonCellUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLButtonCellUI.swift; sourceTree = "<group>"; };
 		A33C441C28E8D4E50096E7EE /* PGLSequencedFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLSequencedFilters.swift; sourceTree = "<group>"; };
 		A33E82022B15458D008F79B3 /* PGLScaleFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLScaleFrame.swift; sourceTree = "<group>"; };
@@ -698,6 +699,7 @@
 				A38E89E2309BBA57001B93CC /* PGLOutputLinkStoreTests.swift */,
 				A3AEF08D30A0F233006CA7E5 /* PGLInMemoryStore.swift */,
 				A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */,
+				A332E23230C0AA3D006C4E93 /* PGLMissingPhotoTests.swift */,
 			);
 			path = RiftEffectsTests;
 			sourceTree = "<group>";
@@ -1056,7 +1058,6 @@
 				A38D76AB2DBAF42B00318585 /* Swift TestPlan.xctestplan in Resources */,
 				A3595011300D7F0500FBE753 /* AirPlay.storyboard in Resources */,
 				A359502C300D7F0600FBE753 /* Root.strings in Resources */,
-				A37D91652D5CF166006E1426 /* en.lproj in Resources */,
 				A37D91682D5CF166006E1426 /* Root.plist in Resources */,
 				A359501A300D7F0600FBE753 /* TableCell.xib in Resources */,
 				A3595026300D7F0600FBE753 /* PGLEffexButtonsHeader.xib in Resources */,
@@ -1265,6 +1266,7 @@
 				A3C5A652304238D500FAFBC4 /* PGLCanvasSpaceTests.swift in Sources */,
 				A3DC6E592DBBF23A00E32FAA /* PGLFilterDescriptorTests.swift in Sources */,
 				A3DC6E5B2DBC02AF00E32FAA /* PGLCategorySurvey.swift in Sources */,
+				A332E23330C0AA3D006C4E93 /* PGLMissingPhotoTests.swift in Sources */,
 				A38E89E3309BBA57001B93CC /* PGLOutputLinkStoreTests.swift in Sources */,
 				A3FF819F2DBC3A7600CD705C /* PGLFilterStackTests.swift in Sources */,
 				A366E9003074366E00937541 /* PGLFilterDeleteTests.swift in Sources */,

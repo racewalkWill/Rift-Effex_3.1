@@ -4,6 +4,65 @@
     "" : {
 
     },
+    "%@ › %@ #%d" : {
+      "comment" : "Missing photo row: filter name, image parm name, position in the saved image list",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@ č. %3$d"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@ Nr. %3$d"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ › %2$@ #%3$d"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@ n.º %3$d"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@ nº %3$d"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@ n. %3$d"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@の%3$d番目"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@ nº %3$d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ › %2$@ 第 %3$d 张"
+          }
+        }
+      }
+    },
     "%d min" : {
       "comment" : "Video length minutes wheel row",
       "localizations" : {
@@ -53,6 +112,173 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%d分钟"
+          }
+        }
+      }
+    },
+    "%d photos used by this stack are no longer in the Photos library. They are skipped for display and kept with the stack. Use Save to see or remove them." : {
+      "comment" : "Alert message when a loaded stack has saved photos that are no longer in the Photos library",
+      "localizations" : {
+        "cs" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d fotky použité v tomto zásobníku už nejsou v knihovně Fotek. Při zobrazení se přeskočí a v zásobníku zůstanou zachovány. Zobrazit nebo odstranit je můžete v okně „Uložit“."
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d fotky použité v tomto zásobníku už nejsou v knihovně Fotek. Při zobrazení se přeskočí a v zásobníku zůstanou zachovány. Zobrazit nebo odstranit je můžete v okně „Uložit“."
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d fotka použitá v tomto zásobníku už není v knihovně Fotek. Při zobrazení se přeskočí a v zásobníku zůstane zachována. Zobrazit nebo odstranit ji můžete v okně „Uložit“."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d fotek použitých v tomto zásobníku už není v knihovně Fotek. Při zobrazení se přeskočí a v zásobníku zůstanou zachovány. Zobrazit nebo odstranit je můžete v okně „Uložit“."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d Foto dieses Stapels ist nicht mehr in der Fotomediathek. Es wird bei der Anzeige übersprungen und bleibt im Stapel erhalten. Unter „Sichern“ kannst du es ansehen oder entfernen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d Fotos dieses Stapels sind nicht mehr in der Fotomediathek. Sie werden bei der Anzeige übersprungen und bleiben im Stapel erhalten. Unter „Sichern“ kannst du sie ansehen oder entfernen."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d photo used by this stack is no longer in the Photos library. It is skipped for display and kept with the stack. Use Save to see or remove it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d photos used by this stack are no longer in the Photos library. They are skipped for display and kept with the stack. Use Save to see or remove them."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d foto de esta pila ya no está en la fototeca. Se omite al mostrar la pila y se conserva en ella. Usa «Guardar» para verla o eliminarla."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d fotos de esta pila ya no están en la fototeca. Se omiten al mostrar la pila y se conservan en ella. Usa «Guardar» para verlas o eliminarlas."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d photo utilisée par cette pile de filtres ne se trouve plus dans la photothèque Photos. Elle est ignorée à l’affichage et conservée avec la pile. Utilisez « Enregistrer » pour la voir ou la supprimer."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d photos utilisées par cette pile de filtres ne se trouvent plus dans la photothèque Photos. Elles sont ignorées à l’affichage et conservées avec la pile. Utilisez « Enregistrer » pour les voir ou les supprimer."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d foto usata da questa pila non è più nella libreria di Foto. Viene saltata durante la visualizzazione e conservata nella pila. Puoi vederla o rimuoverla con il comando Salva."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d foto usate da questa pila non sono più nella libreria di Foto. Vengono saltate durante la visualizzazione e conservate nella pila. Puoi vederle o rimuoverle con il comando Salva."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "このスタックで使用している写真のうち%d枚が“写真”ライブラリにありません。これらの写真は表示時にスキップされ、スタックには保持されます。表示または削除するには“保存”を使用してください。"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d foto usada por esta pilha não está mais na fototeca. Ela é ignorada na exibição e mantida na pilha. Use “Salvar” para vê-la ou removê-la."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%d fotos usadas por esta pilha não estão mais na fototeca. Elas são ignoradas na exibição e mantidas na pilha. Use “Salvar” para vê-las ou removê-las."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "此堆栈使用的 %d 张照片已不在“照片”图库中。显示时会跳过这些照片，但会将其保留在堆栈中。使用“存储”可查看或移除这些照片。"
+                }
+              }
+            }
           }
         }
       }
@@ -3434,6 +3660,59 @@
         }
       }
     },
+    "Missing Photos" : {
+      "comment" : "Alert title when a loaded stack has photos no longer in the Photos library\nSave stack sheet section title for saved photos no longer in the Photos library",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chybějící fotky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fehlende Fotos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fotos que faltan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Photos manquantes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Foto mancanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "見つからない写真"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fotos Ausentes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "缺失的照片"
+          }
+        }
+      }
+    },
     "Mix" : {
       "comment" : "Mix filter display name",
       "localizations" : {
@@ -5235,6 +5514,59 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "移除图像"
+          }
+        }
+      }
+    },
+    "Remove missing photo" : {
+      "comment" : "Accessibility label of the button that removes a missing photo row",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Odstranit chybějící fotku"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fehlendes Foto entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Eliminar foto que falta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Supprimer la photo manquante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Rimuovi foto mancante"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "見つからない写真を削除"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Remover Foto Ausente"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "移除缺失的照片"
           }
         }
       }

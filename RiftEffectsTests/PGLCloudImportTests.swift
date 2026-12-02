@@ -160,6 +160,10 @@ struct DeviceLocalImageList: Codable {
 
                 let resolved = resolveLocalIdentifiers(imageList: imageList)
                 failures.append(contentsOf: resolved.problems.map({ "\(parmLabel): \($0)" }))
+                if !resolved.problems.isEmpty {
+                    // the other photos of the list help find the missing one in Photos
+                    failures.append(contentsOf: missingPhotoContext(imageList: imageList).map({ "NOTE \(parmLabel):   \($0)" }))
+                }
 
                 let fetchResult = PHAsset.fetchAssets(withLocalIdentifiers: resolved.localIds, options: nil)
                 var phAssets = [PHAsset]()
@@ -1123,6 +1127,40 @@ struct DeviceLocalImageList: Codable {
     // MARK: Identifier resolution
 
     /// Mirrors PGLFilterAttributeImage #loadInputAssets but keeps every failure reason.
+    /// One line per stored photo of a list with a missing photo - its position, and for the
+    /// photos still in the library the creation date, file name, media type and albums.
+    /// The neighbors of a missing photo show where to look for it in Photos.
+    func missingPhotoContext(imageList: CDImageList) -> [String] {
+        let storedIds = imageList.assetIDs ?? [String]()
+        guard imageList.machineName == nil else { return [String]() }
+            // device-local ids are reported by resolveLocalIdentifiers
+        let cloudIds = storedIds.map({ PHCloudIdentifier(stringValue: $0) })
+        let mappings = PHPhotoLibrary.shared().localIdentifierMappings(for: cloudIds)
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateStyle = .medium
+        dateFormatter.timeStyle = .short
+
+        var lines = ["photos of this list (\(storedIds.count) stored, modified \(imageList.parm?.filter?.stack?.modified.map({ dateFormatter.string(from: $0) }) ?? "unknown")):"]
+        for (index, aCloudId) in cloudIds.enumerated() {
+            let position = "#\(index + 1)"
+            guard case .success(let localId) = mappings[aCloudId],
+                  let asset = PHAsset.fetchAssets(withLocalIdentifiers: [localId], options: nil).firstObject
+                else {
+                lines.append("\(position) MISSING \(aCloudId.stringValue)")
+                continue
+            }
+            let created = asset.creationDate.map({ dateFormatter.string(from: $0) }) ?? "no date"
+            let fileName = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "no file name"
+            let mediaType = asset.mediaType == .video ? "video" : "photo"
+            var albumTitles = [String]()
+            PHAssetCollection.fetchAssetCollectionsContaining(asset, with: .album, options: nil)
+                .enumerateObjects { collection, _, _ in albumTitles.append(collection.localizedTitle ?? "untitled") }
+            let albums = albumTitles.isEmpty ? "no albums" : "albums: " + albumTitles.joined(separator: ", ")
+            lines.append("\(position) \(created)  \(fileName)  \(mediaType)  \(albums)")
+        }
+        return lines
+    }
+
     func resolveLocalIdentifiers(imageList: CDImageList) -> (localIds: [String], problems: [String]) {
         let storedIds = imageList.assetIDs ?? [String]()
         if let deviceTag = imageList.machineName {

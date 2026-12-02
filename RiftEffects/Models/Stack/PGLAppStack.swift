@@ -68,6 +68,8 @@ class PGLAppStack {
     var runTimeSeconds: Int = 0  // length of PGLCaptureOutput saved video
     var limitedAccessLoadNoticePending = false
         // one load notice for all the image parms of a stack load - see postLimitedAccessLoadNotice()
+    /// missing photos counted for the pending postMissingPhotosLoadNotice - 0 when none is pending
+    var missingPhotosLoadNoticeCount = 0
 
     lazy var dataProvider: PGLStackProvider = {
         let appDelegate = UIApplication.shared.delegate as? AppDelegate

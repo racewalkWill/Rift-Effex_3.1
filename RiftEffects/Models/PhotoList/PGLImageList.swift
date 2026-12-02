@@ -19,6 +19,17 @@ enum NextElement {
 }
 
 let PrintDebugPhotoLocation = false
+/// A saved photo that is no longer in the Photos library - its iCloud identifier did not
+/// map to a local identifier on load (deleted, or never in this library).
+/// Kept so a save does not drop it; never shown - the display sequence is imageAssets only.
+struct PGLMissingPhoto: Identifiable, Equatable {
+    let id = UUID()
+        /// the stored iCloud identifier string (PHCloudIdentifier.stringValue)
+    let cloudId: String
+        /// position in the saved CDImageList.assetIDs - the save puts it back there
+    let storedIndex: Int
+}
+
 @MainActor
 class PGLImageList: @preconcurrency CustomStringConvertible {
     // array of CIImage with current position
@@ -71,6 +82,36 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
         /// These images are not stored with the stack.
     var hasTransientAssets: Bool {
         return imageAssets.contains(where: { $0.isTransient })
+    }
+
+    /// saved photos not found in the Photos library - see PGLMissingPhoto.
+    /// Not in imageAssets, so increment() and image(atIndex:) always skip them.
+    var missingPhotos = [PGLMissingPhoto]()
+        /// true after the user removed a missing photo - the next save rewrites the stored ids
+    var missingPhotosChanged = false
+
+    var hasMissingPhotos: Bool {
+        return !missingPhotos.isEmpty
+    }
+
+    /// the user removed a missing photo row in the save sheet - the next save drops its id
+    func removeMissingPhoto(id: PGLMissingPhoto.ID) {
+        let oldCount = missingPhotos.count
+        missingPhotos.removeAll(where: { $0.id == id })
+        if missingPhotos.count != oldCount {
+            missingPhotosChanged = true
+        }
+    }
+
+    /// The stored id list for a save - the cloud ids of imageAssets in order with each
+    /// missing photo's cloud id put back at its saved position.
+    static func mergeMissing(_ missing: [PGLMissingPhoto], into cloudIds: [String]) -> [String] {
+        var merged = cloudIds
+        for aMissing in missing.sorted(by: { $0.storedIndex < $1.storedIndex }) {
+            let insertIndex = min(max(aMissing.storedIndex, 0), merged.count)
+            merged.insert(aMissing.cloudId, at: insertIndex)
+        }
+        return merged
     }
 
     var hasUncachedAssets: Bool {
@@ -292,6 +333,9 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
 //        newList.cachedImages = self.cachedImages
 //        newList.isAssetList = self.isAssetList
 
+
+        newList.missingPhotos = missingPhotos
+            // the clone has the same saved images - keep its missing photos for its save
 
         let aClonedSelection = self.userSelection?.cloneAll(toParm: toParm)
 
@@ -613,6 +657,11 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
 
     func removeAll() {
         imageAssets.removeAll()
+        if hasMissingPhotos {
+            // removing all images removes the missing photos too
+            missingPhotos.removeAll()
+            missingPhotosChanged = true
+        }
 //        cachedImages.removeAll()
 
     }

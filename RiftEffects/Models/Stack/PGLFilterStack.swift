@@ -1257,7 +1257,42 @@ class PGLFilterStack: Equatable, Hashable  {
 
 
 
+/// One saved photo no longer in the Photos library, as a row of the save sheet
+struct PGLMissingPhotoRow: Identifiable, Equatable {
+        /// unique per image list - a cloned list shares its missing photos' ids
+    let id: String
+    let missingPhotoId: PGLMissingPhoto.ID
+    let filterName: String
+    let parmName: String
+        /// 1 based position in the saved image list
+    let position: Int
+}
+
 extension PGLFilterStack {
+
+    /// The missing photos of every image list in this stack and its child stacks,
+    /// with the list that holds each one - for the save sheet rows and their removal.
+    func missingPhotoRows() -> [(row: PGLMissingPhotoRow, imageList: PGLImageList)] {
+        var answer = [(row: PGLMissingPhotoRow, imageList: PGLImageList)]()
+        for aFilter in activeFilters {
+            for anImageParm in aFilter.imageParms() ?? [PGLFilterAttributeImage]() {
+                if let imageList = anImageParm.inputCollection {
+                    let listKey = ObjectIdentifier(imageList).hashValue
+                    for aMissing in imageList.missingPhotos {
+                        let row = PGLMissingPhotoRow(id: "\(listKey)-\(aMissing.id.uuidString)",
+                                                     missingPhotoId: aMissing.id,
+                                                     filterName: aFilter.descriptorDisplayName ?? aFilter.filterName,
+                                                     parmName: anImageParm.attributeDisplayName ?? anImageParm.attributeName ?? "",
+                                                     position: aMissing.storedIndex + 1)
+                        answer.append((row, imageList))
+                    }
+                }
+                answer.append(contentsOf: anImageParm.inputStack?.missingPhotoRows() ?? [])
+            }
+        }
+        return answer
+    }
+
     /// true if any image input in this stack or its child stacks is a limited Photos
     /// access pick outside the 'Selected Photos'. These images are not stored with the stack.
     func hasLimitedAccessPickedImages() -> Bool {

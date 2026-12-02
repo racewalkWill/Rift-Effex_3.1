@@ -17,6 +17,8 @@ struct PGLSaveStackSheet: View {
     @State private var isVideo = false   // false saves a single frame (zero seconds)
     @State private var minutes: Int
     @State private var seconds: Int
+        /// missing photo rows the user removed - dropped from the stack on Save, kept on Cancel
+    @State private var removedMissingRowIds = Set<String>()
 
     let originalTitle: String
     let originalAlbum: String
@@ -24,9 +26,11 @@ struct PGLSaveStackSheet: View {
     let showsRunSeconds: Bool
     let isNewStack: Bool
     let maxMinutes: Int
+        /// saved photos no longer in the Photos library - see PGLFilterStack#missingPhotoRows()
+    let missingPhotoRows: [PGLMissingPhotoRow]
     let onCancel: () -> Void
     let onVideoToggle: (_ isVideo: Bool) -> Void
-    let onSave: (_ title: String, _ album: String, _ seconds: Int?) -> Void
+    let onSave: (_ title: String, _ album: String, _ seconds: Int?, _ removedMissingRowIds: Set<String>) -> Void
 
     init(originalTitle: String,
          originalAlbum: String,
@@ -34,14 +38,16 @@ struct PGLSaveStackSheet: View {
          showsRunSeconds: Bool,
          estimatedSeconds: Int,
          isNewStack: Bool,
+         missingPhotoRows: [PGLMissingPhotoRow] = [],
          onCancel: @escaping () -> Void,
          onVideoToggle: @escaping (_ isVideo: Bool) -> Void,
-         onSave: @escaping (_ title: String, _ album: String, _ seconds: Int?) -> Void) {
+         onSave: @escaping (_ title: String, _ album: String, _ seconds: Int?, _ removedMissingRowIds: Set<String>) -> Void) {
         self.originalTitle = originalTitle
         self.originalAlbum = originalAlbum
         self.existingAlbums = existingAlbums
         self.showsRunSeconds = showsRunSeconds
         self.isNewStack = isNewStack
+        self.missingPhotoRows = missingPhotoRows
         self.onCancel = onCancel
         self.onVideoToggle = onVideoToggle
         self.onSave = onSave
@@ -63,6 +69,10 @@ struct PGLSaveStackSheet: View {
 
     private var trimmedAlbum: String {
         albumText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var visibleMissingRows: [PGLMissingPhotoRow] {
+        missingPhotoRows.filter({ !removedMissingRowIds.contains($0.id) })
     }
 
     private var isDirty: Bool {
@@ -87,8 +97,17 @@ struct PGLSaveStackSheet: View {
         static let navigationBarHeight: CGFloat = 44
         static let wheelHeight: CGFloat = 120
         static let wheelColumnWidth: CGFloat = 100
+        static let missingRowHeight: CGFloat = 30
+            /// more missing photo rows scroll
+        static let maxVisibleMissingRows = 4
 
-        static func preferredSize(showsVideoRow: Bool, showsWheel: Bool) -> CGSize {
+        /// header plus the visible rows of the missing photos section
+        static func missingSectionHeight(rowCount: Int) -> CGFloat {
+            guard rowCount > 0 else { return 0 }
+            return rowHeight + CGFloat(min(rowCount, maxVisibleMissingRows)) * missingRowHeight
+        }
+
+        static func preferredSize(showsVideoRow: Bool, showsWheel: Bool, missingRowCount: Int = 0) -> CGSize {
             let rowCount = showsVideoRow ? 3 : 2
             var contentHeight = topPadding
                 + CGFloat(rowCount) * rowHeight
@@ -96,6 +115,9 @@ struct PGLSaveStackSheet: View {
                 + bottomPadding
             if showsVideoRow && showsWheel {
                 contentHeight += verticalRowSpacing + wheelHeight
+            }
+            if missingRowCount > 0 {
+                contentHeight += verticalRowSpacing + missingSectionHeight(rowCount: missingRowCount)
             }
             let width = horizontalPadding * 2 + bookmarkColumnWidth + rowSpacing + labelWidth + fieldWidth
             return CGSize(width: width, height: contentHeight + navigationBarHeight)
@@ -146,6 +168,10 @@ struct PGLSaveStackSheet: View {
                             .transition(.opacity)
                     }
                 }
+
+                if !missingPhotoRows.isEmpty {
+                    missingPhotosSection
+                }
             }
             .onChange(of: isVideo) { _, newValue in
                 onVideoToggle(newValue)
@@ -163,10 +189,45 @@ struct PGLSaveStackSheet: View {
                     Button(isDirty ? NSLocalizedString("Save As", comment: "Save As button title")
                                    : NSLocalizedString("Save", comment: "Save button title")) {
                         // Video off saves a single frame as zero seconds
-                        onSave(trimmedTitle, trimmedAlbum, isVideo ? minutes * 60 + seconds : 0)
+                        onSave(trimmedTitle, trimmedAlbum, isVideo ? minutes * 60 + seconds : 0, removedMissingRowIds)
                     }
                 }
             }
+        }
+    }
+
+    /// Saved photos that are no longer in the Photos library. They are kept with the stack
+    /// until removed here - a removed row is dropped from the stack on Save.
+    private var missingPhotosSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(NSLocalizedString("Missing Photos", comment: "Save stack sheet section title for saved photos no longer in the Photos library"))
+                .font(.headline)
+                .frame(height: Layout.rowHeight)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(visibleMissingRows) { aRow in
+                        HStack(spacing: Layout.rowSpacing) {
+                            Image(systemName: "photo.badge.exclamationmark")
+                                .foregroundStyle(.orange)
+                                .frame(width: Layout.bookmarkColumnWidth)
+                                .accessibilityHidden(true)
+                            Text(String(format: NSLocalizedString("%@ › %@ #%d", comment: "Missing photo row: filter name, image parm name, position in the saved image list"),
+                                        aRow.filterName, aRow.parmName, aRow.position))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer(minLength: 0)
+                            Button(role: .destructive) {
+                                removedMissingRowIds.insert(aRow.id)
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .accessibilityLabel(NSLocalizedString("Remove missing photo", comment: "Accessibility label of the button that removes a missing photo row"))
+                        }
+                        .frame(height: Layout.missingRowHeight)
+                    }
+                }
+            }
+            .frame(height: CGFloat(min(missingPhotoRows.count, Layout.maxVisibleMissingRows)) * Layout.missingRowHeight)
         }
     }
 

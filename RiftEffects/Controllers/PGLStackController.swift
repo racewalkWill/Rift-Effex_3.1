@@ -813,6 +813,9 @@ class PGLStackController: UITableViewController, UINavigationControllerDelegate,
         // A dictionary fetch of the distinct types - was the section names of a
         // fetchedResultsController over every CDFilterStack row, which retained all of them
         let existingAlbums = appStack.dataProvider.stackTypes()
+        // saved photos no longer in the Photos library - shown so the user may remove them
+        let missingPhotoEntries = myStack.missingPhotoRows()
+        let missingRowCount = missingPhotoEntries.count
         let sheet = PGLSaveStackSheet(
             originalTitle: myStack.stackName,
             originalAlbum: myStack.stackType,
@@ -820,13 +823,14 @@ class PGLStackController: UITableViewController, UINavigationControllerDelegate,
             showsRunSeconds: showsRunSeconds,
             estimatedSeconds: runTimeSeconds,
             isNewStack: myStack.storedStack == nil,
+            missingPhotoRows: missingPhotoEntries.map({ $0.row }),
             onCancel: { [weak self] in
                 self?.dismiss(animated: true)
             },
             onVideoToggle: { [weak self] isVideo in
                 // grow/shrink the popover or edge-attached sheet to show/hide the timer wheel
                 guard let hosting = self?.saveStackHostingController else { return }
-                let newSize = PGLSaveStackSheet.Layout.preferredSize(showsVideoRow: showsRunSeconds, showsWheel: isVideo)
+                let newSize = PGLSaveStackSheet.Layout.preferredSize(showsVideoRow: showsRunSeconds, showsWheel: isVideo, missingRowCount: missingRowCount)
                 hosting.preferredContentSize = newSize
                 if let sheetPresentation = hosting.popoverPresentationController?.adaptiveSheetPresentationController {
                     sheetPresentation.animateChanges {
@@ -834,7 +838,11 @@ class PGLStackController: UITableViewController, UINavigationControllerDelegate,
                     }
                 }
             },
-            onSave: { [weak self] title, album, seconds in
+            onSave: { [weak self] title, album, seconds, removedMissingRowIds in
+                // the removed missing photos are dropped by this save
+                for anEntry in missingPhotoEntries where removedMissingRowIds.contains(anEntry.row.id) {
+                    anEntry.imageList.removeMissingPhoto(id: anEntry.row.missingPhotoId)
+                }
                 self?.saveStack(title: title, album: album, seconds: showsRunSeconds ? seconds : nil)
             })
 
@@ -843,7 +851,7 @@ class PGLStackController: UITableViewController, UINavigationControllerDelegate,
 
         // present small, like popUpFilterDescription below, instead of a full-window sheet
         hosting.modalPresentationStyle = .popover
-        let preferredSize = PGLSaveStackSheet.Layout.preferredSize(showsVideoRow: showsRunSeconds, showsWheel: false)
+        let preferredSize = PGLSaveStackSheet.Layout.preferredSize(showsVideoRow: showsRunSeconds, showsWheel: false, missingRowCount: missingRowCount)
         hosting.preferredContentSize = preferredSize
 
         if let popOverPresenter = hosting.popoverPresentationController {

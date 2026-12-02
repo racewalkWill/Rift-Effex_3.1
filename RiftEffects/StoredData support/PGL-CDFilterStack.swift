@@ -790,6 +790,7 @@ extension PGLFilterAttributeImage {
 
             let localIds: [String]
             let localAlbums: [String]
+            var missingPhotos = [PGLMissingPhoto]()
 
             if let deviceTag = inputImageList.machineName {
                 // the stored identifiers are device-local Photos identifiers,
@@ -806,9 +807,9 @@ extension PGLFilterAttributeImage {
                 localAlbums = storedAlbumStrings
             } else {
                 // convert the stored cloudIDs in the cdImageParm to localIdentifiers
-                let cloudIDs: [PHCloudIdentifier] = storedAssetStrings.map({ (cloudString: String )
-                        in  PHCloudIdentifier(stringValue: cloudString )})
-                localIds = cloudId2LocalId(assetCloudIdentifiers: cloudIDs)
+                let resolved = cloudId2LocalIdKeepingMissing(storedCloudStrings: storedAssetStrings)
+                localIds = resolved.localIds
+                missingPhotos = resolved.missing
 
                 let cloudAlbumIDs: [PHCloudIdentifier] = storedAlbumStrings.map({ (cloudString: String )
                     in  PHCloudIdentifier(stringValue: cloudString )})
@@ -817,7 +818,12 @@ extension PGLFilterAttributeImage {
 
             let newImageList = PGLImageList(localAssetIDs: (localIds),albumIds: (localAlbums) )
                 // in limited Library mode some photos may not load
+            newImageList.missingPhotos = missingPhotos
+                // kept for the save - not displayed
             newImageList.validateLoad()
+            if !missingPhotos.isEmpty {
+                (UIApplication.shared.delegate as? AppDelegate)?.appStack.postMissingPhotosLoadNotice(count: missingPhotos.count)
+            }
 
             newImageList.on(imageParm: self)
 
@@ -921,14 +927,23 @@ extension PGLFilterAttributeImage {
                 storedParmImage?.inputAssets?.machineName = nil
             }
 
+            // saved photos no longer in the Photos library are kept at their saved position
+            // until the user removes them in the save sheet
+            let missingPhotos = self.inputCollection?.missingPhotos ?? [PGLMissingPhoto]()
+            let missingPhotosChanged = self.inputCollection?.missingPhotosChanged ?? false
+
             var storedAsLocalDevice = false
             if !localAssetIdentifiers.isEmpty {
                 let conversion = convertToCloudIds(localIdentifiers: localAssetIdentifiers)
                 if conversion.allConverted {
-                    storedParmImage?.inputAssets?.assetIDs = conversion.cloudIds
+                    storedParmImage?.inputAssets?.assetIDs = PGLImageList.mergeMissing(missingPhotos, into: conversion.cloudIds)
                     storedParmImage?.inputAssets?.machineName = nil
                         // a successful cloudId conversion clears the device-local tag
                 } else {
+                    if !missingPhotos.isEmpty {
+                        // device-local ids can not be mixed with the missing iCloud ids
+                        Logger(subsystem: LogSubsystem, category: LogCategory).error("\(#function) iCloud conversion incomplete - \(missingPhotos.count) missing photo ids not kept in this save" )
+                    }
                     // iCloud conversion incomplete - keep the local identifiers
                     // (valid only on this device) rather than discarding them, and
                     // mark the row so a later save can retry the cloud conversion.
@@ -937,7 +952,12 @@ extension PGLFilterAttributeImage {
                     storedParmImage?.inputAssets?.machineName = PGLCurrentDeviceID
                     Logger(subsystem: LogSubsystem, category: LogCategory).info("\(#function) stored device-local assetIDs, will retry cloud conversion on next save" )
                 }
+            } else if !missingPhotos.isEmpty || missingPhotosChanged {
+                // every saved photo is missing, or the user removed the last missing rows
+                storedParmImage?.inputAssets?.assetIDs = PGLImageList.mergeMissing(missingPhotos, into: [String]())
+                storedParmImage?.inputAssets?.machineName = nil
             }
+            self.inputCollection?.missingPhotosChanged = false
 
             // albums are set in the getAssets(localIds: [String],albums: [String])
             if let localListAssets = self.inputCollection?.imageAssets {
@@ -1024,10 +1044,12 @@ extension PGLFilterAttributeImage {
     func convertToCloudIds(localIdentifiers: [String]) -> (cloudIds: [String], allConverted: Bool) {
         var mappedIdentifiers = [String]()
         let iCloudIDs = localId2CloudIdRetrying(locals: localIdentifiers)
-        for aCloudID in iCloudIDs {
-            //'Dictionary<String, Result<PHCloudIdentifier, Error>>.Element' (aka '(key: String, value: Result<PHCloudIdentifier, Error>)')
-            let cloudResult: Result = aCloudID.value
-            // Result is an enum .. not a tuple
+        // answer the cloud ids in the order of the local ids (each id once) -
+        // the dictionary order is arbitrary, and missing photos are put back by position
+        var seenLocalIds = Set<String>()
+        for aLocalId in localIdentifiers where seenLocalIds.insert(aLocalId).inserted {
+            guard let cloudResult = iCloudIDs[aLocalId]
+                else { continue }
             switch cloudResult {
                 case .success(let success):
                     mappedIdentifiers.append(success.stringValue)
@@ -1044,6 +1066,32 @@ extension PGLFilterAttributeImage {
 
     func localId2CloudId(localIdentifiers: [String]) -> [String] {
         return convertToCloudIds(localIdentifiers: localIdentifiers).cloudIds
+    }
+
+    /// Maps the stored iCloud identifier strings to local identifiers in order.
+    /// An identifier that is not found (the photo is no longer in the Photos library)
+    /// is answered as a PGLMissingPhoto with its stored position, so a save keeps it.
+    func cloudId2LocalIdKeepingMissing(storedCloudStrings: [String]) -> (localIds: [String], missing: [PGLMissingPhoto]) {
+        let cloudIDs = storedCloudStrings.map({ PHCloudIdentifier(stringValue: $0) })
+        let mappings = PHPhotoLibrary.shared().localIdentifierMappings(for: cloudIDs)
+        var localIDs = [String]()
+        var missing = [PGLMissingPhoto]()
+        for (storedIndex, cloudIdentifier) in cloudIDs.enumerated() {
+            switch mappings[cloudIdentifier] {
+                case .success(let localId):
+                    localIDs.append(localId)
+                case .failure(let failure):
+                    if (failure as? PHPhotosError)?.code == .identifierNotFound {
+                        missing.append(PGLMissingPhoto(cloudId: storedCloudStrings[storedIndex], storedIndex: storedIndex))
+                        Logger(subsystem: LogSubsystem, category: LogCategory).notice("\(#function) photo not in the Photos library \(storedCloudStrings[storedIndex], privacy: .public)")
+                    } else {
+                        Logger(subsystem: LogSubsystem, category: LogCategory).error("\(#function) local identifier lookup failed for \(storedCloudStrings[storedIndex], privacy: .public) \(failure.localizedDescription, privacy: .public)")
+                    }
+                case .none:
+                    Logger(subsystem: LogSubsystem, category: LogCategory).error("\(#function) no mapping for \(storedCloudStrings[storedIndex], privacy: .public)")
+            }
+        }
+        return (localIDs, missing)
     }
 
     func cloudId2LocalId(assetCloudIdentifiers: [PHCloudIdentifier]) -> [String] {
@@ -1195,6 +1243,23 @@ extension PGLAppStack {
             self.limitedAccessLoadNoticePending = false
             let message = String(localized: "The source images of this stack were picked from outside the limited access 'Selected Photos' and were not saved. Pick the source images again for display.", comment: "Alert message when a loaded stack had limited Photos access source images that were not saved")
             let alert = UIAlertController(title: String(localized: "Pick Source Images", comment: "Alert title when a loaded stack needs its source images picked again"), message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"), style: .default))
+            (UIApplication.shared.delegate as? AppDelegate)?.displayUser(alert: alert)
+        }
+    }
+
+    /// One notice per stack load - counts the missing photos from every image list loaded
+    /// in the same run loop turn.
+    func postMissingPhotosLoadNotice(count: Int) {
+        missingPhotosLoadNoticeCount += count
+        if missingPhotosLoadNoticeCount > count { return }
+            // already scheduled for this load
+        DispatchQueue.main.async {
+            let missingCount = self.missingPhotosLoadNoticeCount
+            self.missingPhotosLoadNoticeCount = 0
+            // localizedStringWithFormat + NSLocalizedString selects the catalog's plural variation for the count
+            let message = String.localizedStringWithFormat(NSLocalizedString("%d photos used by this stack are no longer in the Photos library. They are skipped for display and kept with the stack. Use Save to see or remove them.", comment: "Alert message when a loaded stack has saved photos that are no longer in the Photos library"), missingCount)
+            let alert = UIAlertController(title: String(localized: "Missing Photos", comment: "Alert title when a loaded stack has photos no longer in the Photos library"), message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"), style: .default))
             (UIApplication.shared.delegate as? AppDelegate)?.displayUser(alert: alert)
         }
