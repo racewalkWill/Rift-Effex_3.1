@@ -1965,12 +1965,14 @@ extension PGLFilterAttributeVector {
         // globalSizeWidth/Height (the live size at save time) so resizeFrom(savedSize:) on
         // load - which converts from that saved live space to FilterCanvasSize - stays a
         // single, correct conversion for both legacy and newly-saved stacks.
-        guard let myVector = getVectorValue()?.scaledFromCanvas(toRenderSize: RenderTargetSize)
+        guard let canvasValue = getVectorValue()
             else { return }
+        let myVector = storedVector(fromCanvas: canvasValue)
 //        NSLog("PGLVectorAttribute storeParmValue \(myVector)")
         cd.vectorX = (myVector.x) as NSNumber
         cd.vectorY = (myVector.y) as NSNumber
-        if let myEndPoint = endPoint?.scaledFromCanvas(toRenderSize: RenderTargetSize) {
+        if let canvasEndPoint = endPoint {
+            let myEndPoint = storedVector(fromCanvas: canvasEndPoint)
             // endpoint used in the vary scenerio
             cd.vectorEndX = (myEndPoint.x) as NSNumber
             cd.vectorEndY = (myEndPoint.y) as NSNumber
@@ -1990,7 +1992,7 @@ extension PGLFilterAttributeVector {
             else { return }
         guard let vectorY = storedValue.vectorY
             else { return }
-        let startVector = CIVector(x: CGFloat(truncating: vectorX), y: CGFloat( truncating: vectorY))
+        let startVector = canvasValue(fromStored: CIVector(x: CGFloat(truncating: vectorX), y: CGFloat( truncating: vectorY)))
 
         set(startVector)
         startPoint = startVector
@@ -1999,10 +2001,23 @@ extension PGLFilterAttributeVector {
         guard let vectorEndY = storedValue.vectorEndY
             else { return }
 
-        let endVector = CIVector(x: CGFloat(truncating: vectorEndX), y: CGFloat(truncating: vectorEndY))
+        let endVector = canvasValue(fromStored: CIVector(x: CGFloat(truncating: vectorEndX), y: CGFloat(truncating: vectorEndY)))
         endPoint = endVector
         // did not call setVectorEndPoint.. not clear on this
 
+    }
+
+    /// canvas value -> the value written to CDAttributeVector.
+    /// Points are stored in live RenderTargetSize space; resizeFrom(savedSize:) converts back.
+    /// PGLAttributeVectorExpand (Tone Curve) overrides to store its raw 0...1 values.
+    @objc func storedVector(fromCanvas canvasVector: CIVector) -> CIVector {
+        return canvasVector.scaledFromCanvas(toRenderSize: RenderTargetSize)
+    }
+
+    /// CDAttributeVector value -> the value passed to set(_:) on load.
+    /// Default is unchanged - resizeFrom(savedSize:) converts it afterward.
+    @objc func canvasValue(fromStored storedVector: CIVector) -> CIVector {
+        return storedVector
     }
 }
 

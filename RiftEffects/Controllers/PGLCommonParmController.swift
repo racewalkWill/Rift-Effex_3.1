@@ -132,22 +132,7 @@ class PGLCommonController: UIViewController, UIAdaptivePresentationControllerDel
         guard let thePositionView = theControlView as? UIImageView
         else { return }
         // does NOT hide or show.. just changes appearance of UIImageView
-        if enable {
-            thePositionView.isOpaque = true
-            thePositionView.alpha = 1.0
-            thePositionView.tintColor = .systemBlue
-//            thePositionView.backgroundColor = nil
-
-        }
-        else
-        {   thePositionView.isOpaque = false
-            thePositionView.alpha = 0.5
-            thePositionView.tintColor = .systemBackground
-//            thePositionView.backgroundColor = nil
-
-
-        }
-        theControlView.setNeedsDisplay()
+        thePositionView.applyPositionMarkerLook(selected: enable)
     }
 
     func highlight(viewNamed: String) {
@@ -187,4 +172,30 @@ class PGLCommonController: UIViewController, UIAdaptivePresentationControllerDel
         }
     }
 
+}
+
+extension UIImageView {
+
+    /// Point parm marker look - a white ring plus a dark shadow keeps the marker
+    /// visible over both light and dark image areas.
+    /// selected markers are blue and opaque; the others are gray and translucent.
+    func applyPositionMarkerLook(selected: Bool) {
+        layer.cornerRadius = bounds.width / 2.0
+        layer.borderWidth = 2.0
+        layer.borderColor = UIColor.white.cgColor
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.9
+        layer.shadowRadius = 3.0
+        layer.shadowOffset = .zero
+        if selected {
+            isOpaque = true
+            alpha = 1.0
+            tintColor = .systemBlue
+        } else {
+            isOpaque = false
+            alpha = 0.75
+            tintColor = .systemGray
+        }
+        setNeedsDisplay()
+    }
 }

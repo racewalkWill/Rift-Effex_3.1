@@ -32,6 +32,7 @@
 		A32F2139283BBA83006C026F /* PGLNavSecondaryController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32F2138283BBA83006C026F /* PGLNavSecondaryController.swift */; };
 		A32F213B283BBAF1006C026F /* PGLNavPrimaryController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32F213A283BBAF1006C026F /* PGLNavPrimaryController.swift */; };
 		A32F213D283BBF3A006C026F /* PGLFilterImageContainerController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32F213C283BBF3A006C026F /* PGLFilterImageContainerController.swift */; };
+		A332E23130C07C78006C4E93 /* PGLToneCurvePointTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */; };
 		A33BD1B129626597007D3527 /* PGLButtonCellUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33BD1B029626597007D3527 /* PGLButtonCellUI.swift */; };
 		A33C441D28E8D4E50096E7EE /* PGLSequencedFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33C441C28E8D4E50096E7EE /* PGLSequencedFilters.swift */; };
 		A33E82032B15458D008F79B3 /* PGLScaleFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = A33E82022B15458D008F79B3 /* PGLScaleFrame.swift */; };
@@ -266,6 +267,7 @@
 		A32F2138283BBA83006C026F /* PGLNavSecondaryController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLNavSecondaryController.swift; sourceTree = "<group>"; };
 		A32F213A283BBAF1006C026F /* PGLNavPrimaryController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLNavPrimaryController.swift; sourceTree = "<group>"; };
 		A32F213C283BBF3A006C026F /* PGLFilterImageContainerController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLFilterImageContainerController.swift; sourceTree = "<group>"; };
+		A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */ = {isa = PBXFileReference; path = PGLToneCurvePointTests.swift; sourceTree = "<group>"; };
 		A33BD1B029626597007D3527 /* PGLButtonCellUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLButtonCellUI.swift; sourceTree = "<group>"; };
 		A33C441C28E8D4E50096E7EE /* PGLSequencedFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLSequencedFilters.swift; sourceTree = "<group>"; };
 		A33E82022B15458D008F79B3 /* PGLScaleFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLScaleFrame.swift; sourceTree = "<group>"; };
@@ -695,6 +697,7 @@
 				A366E8FF3074366E00937541 /* PGLFilterDeleteTests.swift */,
 				A38E89E2309BBA57001B93CC /* PGLOutputLinkStoreTests.swift */,
 				A3AEF08D30A0F233006CA7E5 /* PGLInMemoryStore.swift */,
+				A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */,
 			);
 			path = RiftEffectsTests;
 			sourceTree = "<group>";
@@ -1269,6 +1272,7 @@
 				A3FF819D2DBC39F500CD705C /* PGLDataStoreTests.swift in Sources */,
 				A3B85E8E307176DC00815965 /* PGLCloudImportTests.swift in Sources */,
 				A3AEF08E30A0F233006CA7E5 /* PGLInMemoryStore.swift in Sources */,
+				A332E23130C07C78006C4E93 /* PGLToneCurvePointTests.swift in Sources */,
 			);
 		};
 		A3BF502924D3299100CD5114 /* Sources */ = {

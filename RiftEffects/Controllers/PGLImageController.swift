@@ -1718,9 +1718,7 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
             // initial disabled look
             // changed in #togglePosition(theControlView:
             // to enabled look
-            newView.isOpaque = false
-            newView.alpha = 0.5
-            newView.tintColor = .systemBackground
+            newView.applyPositionMarkerLook(selected: false)
             newView.isUserInteractionEnabled = true
 
             view.addSubview(newView)
@@ -2112,6 +2110,10 @@ extension PGLImageController: UIGestureRecognizerDelegate {
 //            parm.movingChange(startPoint: startPoint, newPoint: endingPoint, inView: (myimageController?.view)!)
 
             parm.set(parm.mapPoint2Vector(point: endingPoint, viewSize: view.bounds.size))
+            if parm is PGLAttributeVectorExpand, let clampedVector = parm.getVectorValue() {
+                // tone curve points are clamped to the image - keep the marker on the clamped point
+                tappedControl?.center = parm.mapVector2Point(vector: clampedVector, viewSize: view.bounds.size)
+            }
 
         }
         // make the display show this
