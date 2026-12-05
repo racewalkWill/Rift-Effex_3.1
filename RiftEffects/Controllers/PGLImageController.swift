@@ -179,7 +179,10 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
         let demoGenerator = PGLDemo()
             //        appStack.removeDefaultEmptyFilter()
 
-        demoGenerator.generateRandomStack( thisAppStack: appStack )
+        PGLDemo.withRandomImages { [weak self] in
+            guard let self else { return }
+            demoGenerator.generateRandomStack( thisAppStack: self.appStack )
+        }
 
 
     }
@@ -984,6 +987,9 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
                                                 guard let self else { return }
                                                 self.templateBtnAction(self.templateBtn)
                                             }
+                                        let randomPhotosAction = UIAction(title: PGLMenuLabel.RandomPhotos.localizedTitle, image: UIImage(systemName: "photo.on.rectangle")) { _ in
+                                                Task { await PGLDemo.chooseRandomImages() }
+                                            }
                                         let demoActions = [
 //                                            UIAction(title: PGLMenuLabel.Guide.localizedTitle , image: UIImage(systemName: "flag.circle"), state: PGLDemo.GuideMode == true ? .on : .off, handler: { (action) in
 //                                                PGLDemo.toggleGuideMode()
@@ -996,7 +1002,7 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
                                                 guard let self else { return }
                                                 let demoGenerator = PGLDemo()
                                                 demoGenerator.iPhoneCompact = false  // now on the iPad
-                                                demoGenerator.blendTemplate(appStack: self.appStack)
+                                                PGLDemo.withRandomImages { demoGenerator.blendTemplate(appStack: self.appStack) }
                                             },
                                             UIAction(title: PGLMenuLabel.Sequence.localizedTitle, image:UIImage(systemName: imageName)) {
                                                 [weak self ]
@@ -1009,7 +1015,7 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
                                                 action in
                                                 guard let self else { return }
                                                 let demoGenerator = PGLDemo()
-                                                demoGenerator.edgeTemplate(appStack: self.appStack)
+                                                PGLDemo.withRandomImages { demoGenerator.edgeTemplate(appStack: self.appStack) }
                                             },
 
                                             // place holder - change to demo methods
@@ -1018,7 +1024,7 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
                                                 action in
                                                 guard let self else { return }
                                                 let demoGenerator = PGLDemo()
-                                                demoGenerator.toneTemplate(appStack: self.appStack)
+                                                PGLDemo.withRandomImages { demoGenerator.toneTemplate(appStack: self.appStack) }
                                             },
                                             // place holder - change to demo methods
                                             UIAction(title: PGLMenuLabel.Kaleidoscope.localizedTitle, image:UIImage(systemName: imageName)) {
@@ -1027,12 +1033,12 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
                                                 guard let self else { return }
                                                 let demoGenerator = PGLDemo()
                                                 demoGenerator.iPhoneCompact = false  // now on the iPad
-                                                demoGenerator.kaleidoscopeTemplate(appStack: self.appStack)
+                                                PGLDemo.withRandomImages { demoGenerator.kaleidoscopeTemplate(appStack: self.appStack) }
 
                                             },
                                         ]// demoActions closing bracket
                                         let demosMenu = UIMenu(title: PGLMenuLabel.Demos.localizedTitle, image: UIImage(systemName: imageName), children: demoActions)
-                                        completion([randomAction, demosMenu])
+                                        completion([randomAction, randomPhotosAction, demosMenu])
                                     } // closing uncached bracket
         ]) // ] is for childern and ) is for UIManu
 
@@ -1111,7 +1117,10 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
     }
     
     func loadDemoStack(_ sender: UIBarButtonItem)  {
-        appStack.createDemoStack(view: view)
+        PGLDemo.withRandomImages { [weak self] in
+            guard let self else { return }
+            self.appStack.createDemoStack(view: self.view)
+        }
     }
 
 

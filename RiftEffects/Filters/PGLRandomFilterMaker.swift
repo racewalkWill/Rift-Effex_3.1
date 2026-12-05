@@ -30,7 +30,10 @@ class PGLRandomFilterMaker: PGLTransitionFilter {
 
             Logger(subsystem: LogSubsystem, category: LogCategory).info("PGLStackController trailingSwipeActionsConfigurationForRowAt runMakeRandom")
             if let myAppStack = stackController.appStack {
-                self.demoCreator.generateRandomStack( thisAppStack: myAppStack)
+                let demoCreator = self.demoCreator
+                PGLDemo.withRandomImages {
+                    demoCreator.generateRandomStack( thisAppStack: myAppStack)
+                }
             }
 
             completion(true)

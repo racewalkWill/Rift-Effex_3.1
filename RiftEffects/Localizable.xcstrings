@@ -953,7 +953,7 @@
       }
     },
     "Cancel" : {
-      "comment" : "Alert cancel button\nCancel a long running video save\nCancel button\nCancel button title",
+      "comment" : "Alert cancel button\nCancel a long running video save\nCancel action\nCancel button\nCancel button title",
       "localizations" : {
         "cs" : {
           "stringUnit" : {
@@ -1161,6 +1161,59 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "更改图像"
+          }
+        }
+      }
+    },
+    "Choose Photos…" : {
+      "comment" : "Random images alert - opens the photo picker",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vybrat fotky…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fotos auswählen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Elegir fotos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Choisir des photos…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Scegli foto…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "写真を選択…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Escolher Fotos…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "选取照片…"
           }
         }
       }
@@ -4670,6 +4723,59 @@
         }
       }
     },
+    "Pick at least 3 photos or videos." : {
+      "comment" : "Random images alert message when too few are picked",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vyberte alespoň 3 fotky nebo videa."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wähle mindestens 3 Fotos oder Videos aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Elige al menos 3 fotos o vídeos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Choisissez au moins 3 photos ou vidéos."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Scegli almeno 3 foto o video."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "写真またはビデオを3つ以上選択してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Escolha pelo menos 3 fotos ou vídeos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "请至少选取 3 个照片或视频。"
+          }
+        }
+      }
+    },
     "Pick Source Images" : {
       "comment" : "Alert title when a loaded stack needs its source images picked again",
       "localizations" : {
@@ -5196,6 +5302,165 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "随机滤镜"
+          }
+        }
+      }
+    },
+    "Random filters and demos use these images as inputs. Pick 3 to 10 photos or videos, or use up to 10 images from Favorites." : {
+      "comment" : "Random images alert message",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Náhodné filtry a ukázky používají tyto obrázky jako vstupy. Vyberte 3 až 10 fotek nebo videí, nebo použijte až 10 obrázků z Oblíbených."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zufällige Filter und Demos verwenden diese Bilder als Eingaben. Wähle 3 bis 10 Fotos oder Videos aus oder verwende bis zu 10 Bilder aus deinen Favoriten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Los filtros aleatorios y las demos usan estas imágenes como entrada. Elige de 3 a 10 fotos o vídeos, o usa hasta 10 imágenes de tus Favoritos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Les filtres aléatoires et les démos utilisent ces images comme entrées. Choisissez de 3 à 10 photos ou vidéos, ou utilisez jusqu’à 10 images de vos favoris."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "I filtri casuali e le demo usano queste immagini come input. Scegli da 3 a 10 foto o video, oppure usa fino a 10 immagini dai Preferiti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ランダムフィルタとデモでは、これらの画像を入力として使用します。写真またはビデオを3～10個選択するか、“お気に入り”から最大10枚の画像を使用してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Os filtros aleatórios e as demos usam essas imagens como entrada. Escolha de 3 a 10 fotos ou vídeos, ou use até 10 imagens dos Favoritos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "随机滤镜和演示会将这些图像用作输入。请选取 3 到 10 个照片或视频，或者使用个人收藏中最多 10 张图像。"
+          }
+        }
+      }
+    },
+    "Random Images" : {
+      "comment" : "Random images alert title",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Náhodné obrázky"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zufällige Bilder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imágenes aleatorias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Images aléatoires"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Immagini casuali"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ランダム画像"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imagens Aleatórias"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "随机图像"
+          }
+        }
+      }
+    },
+    "Random Photos..." : {
+      "comment" : "Menu title - choose the photos used by Random and the demos",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Náhodné fotky..."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zufällige Fotos..."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fotos aleatorias..."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Photos aléatoires..."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Foto casuali…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ランダム用の写真…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fotos Aleatórias…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "随机照片…"
           }
         }
       }
@@ -8760,6 +9025,59 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "取消链接"
+          }
+        }
+      }
+    },
+    "Use Favorites (%lld)" : {
+      "comment" : "Random images alert - uses images from the Favorites album. The number is how many are used",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Použít Oblíbené (%lld)"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Favoriten verwenden (%lld)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Usar Favoritos (%lld)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utiliser les favoris (%lld)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Usa Preferiti (%lld)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "“お気に入り”を使用（%lld）"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Usar Favoritos (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "使用个人收藏（%lld）"
           }
         }
       }

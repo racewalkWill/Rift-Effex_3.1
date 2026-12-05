@@ -337,11 +337,14 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                                     UIDeferredMenuElement.uncached { [weak self] completion in
                                         guard let self, let imageViewerController = self.imageController()
                                             else { completion([]); return }
-                                        let randomAction = UIAction.init(title: PGLMenuLabel.random.localizedTitle, image: UIImage(systemName: "folder"), identifier: PGLImageController.TemplateMenuIdentifier, discoverabilityTitle: "Template", attributes: [], state: UIMenuElement.State.off) {
+                                        let randomAction = UIAction.init(title: PGLMenuLabel.random.localizedTitle, image: UIImage(systemName: "plus.diamond"), identifier: PGLImageController.TemplateMenuIdentifier, discoverabilityTitle: "Template", attributes: [], state: UIMenuElement.State.off) {
                                                 [weak imageViewerController]
                                                 action in
                                                 guard let imageViewerController else { return }
                                                 imageViewerController.templateBtnAction(imageViewerController.templateBtn)
+                                            }
+                                        let randomPhotosAction = UIAction(title: PGLMenuLabel.RandomPhotos.localizedTitle, image: UIImage(systemName: "photo.on.rectangle")) { _ in
+                                                Task { await PGLDemo.chooseRandomImages() }
                                             }
                                         let demoActions = [
 //                                            UIAction(title: PGLMenuLabel.Guide.localizedTitle , image: UIImage(systemName: "hourglass"), state: PGLDemo.GuideMode == true ? .on : .off, handler: { (action) in
@@ -354,8 +357,8 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                                                 action in
                                                 guard let imageViewerController else { return }
                                                 let demoGenerator = PGLDemo()
-                                                demoGenerator.iPhoneCompact = false  // now on the iPad
-                                                demoGenerator.blendTemplate(appStack: imageViewerController.appStack)
+                                                demoGenerator.iPhoneCompact = true  // iPhone demo parm positions
+                                                PGLDemo.withRandomImages { demoGenerator.blendTemplate(appStack: imageViewerController.appStack) }
                                             },
                                             UIAction(title: PGLMenuLabel.Sequence.localizedTitle, image:UIImage(systemName: imageName)) {
                                                 [weak imageViewerController]
@@ -368,7 +371,7 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                                                 action in
                                                 guard let imageViewerController else { return }
                                                 let demoGenerator = PGLDemo()
-                                                demoGenerator.edgeTemplate(appStack: imageViewerController.appStack)
+                                                PGLDemo.withRandomImages { demoGenerator.edgeTemplate(appStack: imageViewerController.appStack) }
                                             },
 
                                             // place holder - change to demo methods
@@ -377,7 +380,7 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                                                 action in
                                                 guard let imageViewerController else { return }
                                                 let demoGenerator = PGLDemo()
-                                                demoGenerator.toneTemplate(appStack: imageViewerController.appStack)
+                                                PGLDemo.withRandomImages { demoGenerator.toneTemplate(appStack: imageViewerController.appStack) }
                                             },
                                             // place holder - change to demo methods
                                             UIAction(title: PGLMenuLabel.Kaleidoscope.localizedTitle, image:UIImage(systemName: imageName)) {
@@ -385,13 +388,13 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                                                 action in
                                                 guard let imageViewerController else { return }
                                                 let demoGenerator = PGLDemo()
-                                                demoGenerator.iPhoneCompact = false  // now on the iPad
-                                                demoGenerator.kaleidoscopeTemplate(appStack: imageViewerController.appStack)
+                                                demoGenerator.iPhoneCompact = true  // iPhone demo parm positions
+                                                PGLDemo.withRandomImages { demoGenerator.kaleidoscopeTemplate(appStack: imageViewerController.appStack) }
 
                                             },
                                         ]// demoActions closing bracket
                                         let demosMenu = UIMenu(title: PGLMenuLabel.Demos.localizedTitle, image: UIImage(systemName: imageName), children: demoActions)
-                                        completion([randomAction, demosMenu])
+                                        completion([randomAction, randomPhotosAction, demosMenu])
                                     } // closing uncached bracket
         ]) // ] is for childern and ) is for UIManu
 

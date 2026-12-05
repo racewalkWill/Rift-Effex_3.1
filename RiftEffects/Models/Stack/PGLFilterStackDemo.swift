@@ -37,9 +37,10 @@ extension PGLFilterStack {
         ]
 
 
-        let demoInput =  PGLDemo.getRandomImagesFromFavorites()
-        let demoBackgrdInput =  PGLDemo.getRandomImagesFromFavorites()
-        let demoMaskInput =  PGLDemo.getRandomImagesFromFavorites()
+            // the user's random images - see PGLDemo.ensureRandomImages()
+        let demoInput =  PGLDemo.randomImageListCopy()
+        let demoBackgrdInput =  PGLDemo.randomImageListCopy()
+        let demoMaskInput =  PGLDemo.randomImageListCopy()
 
 
 
@@ -177,7 +178,9 @@ extension PGLSourceFilter {
                     // use images from the global PGLDemo.RandomImageList
                 if imageParm.inputParmType() == ParmInputState.missingImageInput {
                     NSLog("\(#function) - setting missing image input")
-                    let newbieList = PGLDemo.RandomImageList.clone(toParm: imageParm)
+                    guard let randomImages = PGLDemo.RandomImageList
+                    else { continue } // callers run PGLDemo.ensureRandomImages first
+                    let newbieList = randomImages.clone(toParm: imageParm)
 
                         // now prune down  the newbie list if needed
                     newbieList.randomPrune(imageParm: imageParm)
@@ -225,7 +228,7 @@ extension PGLSourceFilter {
 
         func demoDifferenceBlendParms() {
             // filter "CIDifferenceBlendMode"
-            let eyeGlassMask = PGLDemo.getRandomImagesFromFavorites()
+            let eyeGlassMask = PGLDemo.randomImageListCopy()
             if let backgrdInputAttribute = self.attribute(nameKey: kCIInputBackgroundImageKey) {
                 backgrdInputAttribute.setImageCollectionInput(cycleStack: eyeGlassMask ) }
             

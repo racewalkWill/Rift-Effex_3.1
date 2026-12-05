@@ -10,6 +10,7 @@ import Foundation
 
 enum PGLMenuLabel: String {
     case random = "Random"
+    case RandomPhotos = "Random Photos..."
     case Blend = "Blend Demo"
     case Sequence = "Sequence Demo"
     case Edge = "Edge Demo"
@@ -34,6 +35,7 @@ enum PGLMenuLabel: String {
     var localizedTitle: String {
         switch self {
             case .random: return NSLocalizedString("Random", comment: "Menu title")
+            case .RandomPhotos: return NSLocalizedString("Random Photos...", comment: "Menu title - choose the photos used by Random and the demos")
             case .Blend: return NSLocalizedString("Blend Demo", comment: "Menu title")
             case .Sequence: return NSLocalizedString("Sequence Demo", comment: "Menu title")
             case .Edge: return NSLocalizedString("Edge Demo", comment: "Menu title")

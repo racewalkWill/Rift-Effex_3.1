@@ -8,6 +8,7 @@
 
 import Foundation
 import Photos
+import PhotosUI
 import UIKit
 import os
 
@@ -26,10 +27,13 @@ class PGLDemo {
     static let NoRandomChildStackPercentage = 90  // integer 0 to 100
                                                   // percentage to control how often a child stack is added in the Random function
                                                   // 100 means child stack is never added
-   static var RandomImageList: PGLImageList = PGLDemo.getRandomImagesFromFavorites()
+        /// user images for random construction - chosen each app session
+        /// by PGLDemo.ensureRandomImages(..) from picked photos or Favorites.
+        /// nil until chosen. Not persisted across launches.
+        /// PGLRandomFilterMaker also sets it from the Parms 'Library' pick
+    static var RandomImageList: PGLImageList?
 
-
-        // interacts with PGLRandomFilter to hold user images for random consturction
+    static let MinListSize = 3
     static let MaxListSize = 10
     let NumOfFilters = 5
 
@@ -99,7 +103,13 @@ class PGLDemo {
 
                 // use images from the global PGLDemo.RandomImageList
             if imageParm.inputParmType() == ParmInputState.missingImageInput {
-                let newbieList = PGLDemo.RandomImageList.clone(toParm: imageParm)
+                guard let randomImages = PGLDemo.RandomImageList
+                else {
+                        // callers run PGLDemo.ensureRandomImages first
+                    Logger(subsystem: LogSubsystem, category: LogCategory).error("PGLDemo #setDemoImageInputs RandomImageList not chosen")
+                    return
+                }
+                let newbieList = randomImages.clone(toParm: imageParm)
 
                 newbieList.randomPrune(imageParm: imageParm)
                     // the PGLAssets are shared with PGLDemo.RandomImageList - a released
@@ -128,21 +138,20 @@ class PGLDemo {
                     //                                          init(_ assetAlbum: PHAssetCollection, _ result: PHFetchResult<PHAsset>? ))
                     // init(_ assetAlbum: PHAssetCollection, _ result: PHFetchResult<PHAsset>? )
                 PGLDemo.FavoritesAlbumList = theInfo
-            } else {
-                alertFavoritesError() 
             }
         }
         return PGLDemo.FavoritesAlbumList
 
     }
 
+    /// count of Favorites album assets visible to the app (limited access may hide some)
+    static func favoritesCount() -> Int {
+        return PGLDemo.fetchFavoritesList()?.fetchCount() ?? 0
+    }
+
     static func getRandomImagesFromFavorites() -> PGLImageList {
 
-        guard let favoriteAlbumSource = PGLDemo.fetchFavoritesList()
-        else { alertFavoritesError()
-            return PGLImageList()
-        }
-        guard let favoriteAssets = favoriteAlbumSource.assets(), !favoriteAssets.isEmpty
+        guard let favoriteAssets = PGLDemo.fetchFavoritesList()?.assets(), !favoriteAssets.isEmpty
         else {
                 // may be limited access to photo lib
             return PGLImageList()
@@ -158,18 +167,16 @@ class PGLDemo {
         return newImageList
     }
 
-    static func alertFavoritesError() {
-        DispatchQueue.main.async {
-                // put back on the main UI loop for the user alert
-            let alert = UIAlertController(title: "Favorites Album", message: "Favorites is empty. Add or select images for random filter inputs.", preferredStyle: .alert)
-
-            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"), style: .default, handler: { _ in
-                Logger(subsystem: LogSubsystem, category: LogCategory).error("PGLDemo #setInputTo Favorites album is empty")
-            }))
-            let myAppDelegate =  UIApplication.shared.delegate as! AppDelegate
-            myAppDelegate.displayUser(alert: alert)
+    /// answers a new list of the RandomImageList assets in random order.
+    /// The PGLAssets are shared with RandomImageList - released images are reloaded
+    static func randomImageListCopy() -> PGLImageList {
+        let sourceAssets = PGLDemo.RandomImageList?.imageAssets ?? [PGLAsset]()
+        let newImageList = PGLImageList(localPGLAssets: sourceAssets.shuffled())
+        let emptyAssets = newImageList.imageAssets.filter { $0.imageNotAvailable() }
+        if !emptyAssets.isEmpty {
+            _ = newImageList.runCacheLoad(emptyAssets)
         }
-        return
+        return newImageList
     }
 
     func mightAddChildStack(attribute: PGLFilterAttribute) -> Bool {
@@ -507,4 +514,156 @@ class PGLDemo {
 
     }
 
+}
+
+    // MARK: Random image choice
+    /// The user chooses the random input images once per app session -
+    /// 3 to 10 picked photos (videos allowed) or up to 10 shuffled Favorites
+extension PGLDemo {
+
+    enum RandomImageSourceChoice {
+        case pickPhotos
+        case favorites
+    }
+
+    /// picker delegate held while the picker is on screen
+    private static var activePicker: PGLRandomImagePicker?
+
+    /// true when RandomImageList holds enough images.
+    /// Otherwise asks the user to pick photos or use Favorites.
+    /// Answers false if the user cancels
+    static func ensureRandomImages() async -> Bool {
+        if let randomImages = RandomImageList,
+           randomImages.maxAssetsOrImagesCount() >= MinListSize {
+            return true
+        }
+        return await chooseRandomImages()
+    }
+
+    /// runs a random or demo build after the random images are chosen.
+    /// Bridges the synchronous menu and swipe actions to the async choice
+    static func withRandomImages(_ build: @escaping @MainActor () -> Void) {
+        Task { @MainActor in
+            guard await ensureRandomImages() else { return }
+            build()
+        }
+    }
+
+    /// asks the user for the random images and sets RandomImageList.
+    /// Answers false if the user cancels
+    @discardableResult
+    static func chooseRandomImages() async -> Bool {
+        var message = String(localized: "Random filters and demos use these images as inputs. Pick 3 to 10 photos or videos, or use up to 10 images from Favorites.", comment: "Random images alert message")
+        while true {
+            guard let choice = await askRandomImageSource(message: message)
+            else { return false } // cancel
+
+            switch choice {
+                case .favorites:
+                    RandomImageList = getRandomImagesFromFavorites()
+                    return true
+
+                case .pickPhotos:
+                    let results = await pickRandomPhotos()
+                    if results.isEmpty { return false } // picker cancelled
+                    if results.count >= MinListSize {
+                        let pickedAssets = PGLAsset.runCacheLoad(PGLAsset.pickedAssets(from: results))
+                        RandomImageList = PGLImageList(localPGLAssets: pickedAssets)
+                        return true
+                    }
+                    message = String(localized: "Pick at least 3 photos or videos.", comment: "Random images alert message when too few are picked")
+                    // ask again
+            }
+        }
+    }
+
+    /// alert with Choose Photos, Use Favorites, Cancel.
+    /// Use Favorites is disabled when Favorites has fewer than MinListSize images
+    private static func askRandomImageSource(message: String) async -> RandomImageSourceChoice? {
+        guard let presenter = frontViewController()
+        else { return nil }
+        let favoritesCount = min(favoritesCount(), MaxListSize)
+
+        return await withCheckedContinuation { continuation in
+            let alert = UIAlertController(title: String(localized: "Random Images", comment: "Random images alert title"), message: message, preferredStyle: .alert)
+
+            alert.addAction(UIAlertAction(title: String(localized: "Choose Photos…", comment: "Random images alert - opens the photo picker"), style: .default) { _ in
+                continuation.resume(returning: .pickPhotos)
+            })
+
+            let favoritesAction = UIAlertAction(title: String(localized: "Use Favorites (\(favoritesCount))", comment: "Random images alert - uses images from the Favorites album. The number is how many are used"), style: .default) { _ in
+                continuation.resume(returning: .favorites)
+            }
+            favoritesAction.isEnabled = favoritesCount >= MinListSize
+            alert.addAction(favoritesAction)
+
+            alert.addAction(UIAlertAction(title: String(localized: "Cancel", comment: "Cancel action"), style: .cancel) { _ in
+                continuation.resume(returning: nil)
+            })
+            presenter.present(alert, animated: true)
+        }
+    }
+
+    /// presents the photo picker for up to MaxListSize photos or videos.
+    /// Answers the results in selection order - empty if cancelled
+    private static func pickRandomPhotos() async -> [PHPickerResult] {
+        guard let presenter = frontViewController()
+        else { return [PHPickerResult]() }
+
+        var configuration = PHPickerConfiguration(photoLibrary: .shared())
+            // all asset types - images, Live Photos and videos
+        configuration.selectionLimit = MaxListSize
+        configuration.selection = .ordered
+        configuration.preferredAssetRepresentationMode = .current
+        if let currentIDs = RandomImageList?.assetIDs {
+                // re-picking starts from the current choice
+            configuration.preselectedAssetIdentifiers = Array(currentIDs.prefix(MaxListSize))
+        }
+
+        let results = await withCheckedContinuation { continuation in
+            let pickerDelegate = PGLRandomImagePicker(continuation: continuation)
+            activePicker = pickerDelegate
+            let pickerController = PHPickerViewController(configuration: configuration)
+            pickerController.delegate = pickerDelegate
+            pickerController.presentationController?.delegate = pickerDelegate
+            presenter.present(pickerController, animated: true)
+        }
+        activePicker = nil
+        return results
+    }
+
+    private static func frontViewController() -> UIViewController? {
+        (UIApplication.shared.delegate as? AppDelegate)?.frontViewController()
+    }
+}
+
+/// PHPicker delegate for PGLDemo.pickRandomPhotos() - resumes the continuation once
+@MainActor
+final class PGLRandomImagePicker: NSObject, PHPickerViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
+    private var continuation: CheckedContinuation<[PHPickerResult], Never>?
+
+    init(continuation: CheckedContinuation<[PHPickerResult], Never>) {
+        self.continuation = continuation
+    }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.delegate = nil
+            // resume after the dismiss so the next alert can be presented
+        picker.dismiss(animated: true) { [self] in
+            finish(results)
+        }
+    }
+
+    /// swipe down dismiss of the picker sheet
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        finish([PHPickerResult]())
+    }
+
+    private func finish(_ results: [PHPickerResult]) {
+            // PHPickerResult is not Sendable - the continuation is awaited
+            // on the main actor in PGLDemo.pickRandomPhotos() so no data race
+        nonisolated(unsafe) let pickedResults = results
+        continuation?.resume(returning: pickedResults)
+        continuation = nil
+    }
 }

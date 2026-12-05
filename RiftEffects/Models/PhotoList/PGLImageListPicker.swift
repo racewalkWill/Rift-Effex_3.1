@@ -112,42 +112,12 @@ class PGLImageListPicker:  PHPickerViewControllerDelegate {
         }
 
         // =========== end new picker
-        let identifiers:[String] = selection.keys.map(\.description)
-
-        // start full access mode
-        let fetchAssetResult = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
-        // in limited access mode an identifier may not fetch the asset
-
-        NSLog("didFinish identifiers = \(identifiers) in fetchResult \(fetchAssetResult)")
-
-        var fetchedById = [String: PHAsset]()
-        for fetchAsset in fetchAssetResult.objects {
-            fetchedById[fetchAsset.localIdentifier] = fetchAsset
-        }
-
-        // keep the picker selection order
-        var pickedAssets = [PGLAsset]()
-        for pickedId in selectedAssetIdentifiers {
-            if let phAsset = fetchedById[pickedId] {
-                pickedAssets.append(PGLAsset(sourceAsset: phAsset))
-            } else if let pickedResult = selection[pickedId] {
-                // limited Photos mode - picked outside the allowed selection so no PHAsset.
-                // Use the image from the item provider but do not keep its id
-                pickedAssets.append(PGLAsset(pickerItemProvider: pickedResult.itemProvider))
-            }
-        }
-        let selectedImageList = PGLImageList(localPGLAssets: PGLAsset.runCacheLoad(pickedAssets))
+            // keep the picker selection order
+        let orderedResults = selectedAssetIdentifiers.compactMap { selection[$0] }
+        let selectedImageList = PGLImageList(localPGLAssets: PGLAsset.runCacheLoad(PGLAsset.pickedAssets(from: orderedResults)))
 
         pickingImageList =  selectedImageList
 
-        for anAsset in pickingImageList.imageAssets {
-                // if video then cache into local file and assign localURL to asset
-            if let thisResultProvider = selection[anAsset.localIdentifier] {
-                if thisResultProvider.itemProvider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) {
-                    anAsset.requestVideo()
-                }
-            }
-        }
         //
 
         if let myTargetParm = parmAttribute {
@@ -235,4 +205,36 @@ class PGLImageListPicker:  PHPickerViewControllerDelegate {
 //        }
 //    }
 //
+}
+
+extension PGLAsset {
+        /// answers PGLAssets for the picker results in the same order.
+        /// In limited Photos mode a pick outside the allowed selection fetches no PHAsset -
+        /// it becomes a transient asset loaded from the item provider (its id is not kept).
+        /// Videos start loading their player.
+        /// Callers run PGLAsset.runCacheLoad when the images are needed.
+    static func pickedAssets(from results: [PHPickerResult]) -> [PGLAsset] {
+        let identifiers = results.compactMap(\.assetIdentifier)
+        let fetchAssetResult = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
+
+        var fetchedById = [String: PHAsset]()
+        for fetchAsset in fetchAssetResult.objects {
+            fetchedById[fetchAsset.localIdentifier] = fetchAsset
+        }
+
+        var pickedAssets = [PGLAsset]()
+        for pickedResult in results {
+            let newAsset: PGLAsset
+            if let pickedId = pickedResult.assetIdentifier, let phAsset = fetchedById[pickedId] {
+                newAsset = PGLAsset(sourceAsset: phAsset)
+            } else {
+                newAsset = PGLAsset(pickerItemProvider: pickedResult.itemProvider)
+            }
+            if pickedResult.itemProvider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) {
+                newAsset.requestVideo()
+            }
+            pickedAssets.append(newAsset)
+        }
+        return pickedAssets
+    }
 }

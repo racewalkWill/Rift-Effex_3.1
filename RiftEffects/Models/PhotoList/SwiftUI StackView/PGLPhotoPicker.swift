@@ -67,34 +67,9 @@ class Coordinator: NSObject, UINavigationControllerDelegate, PHPickerViewControl
 //        else { return }
 
         // insert the picked image(s) into the target image list
-        // patterned on PGLImageListPicker #loadImageListFromPicker(..)
-            // refactor to share the code?
+        // shares PGLAsset.pickedAssets(from:) with PGLImageListPicker #loadImageListFromPicker(..)
 
-        var newSelection = [String: PHPickerResult]()
-        var assets = [PGLAsset]()
-
-        for result in results {
-            // localIdentifier is the key for the newSelection dict
-            let identifier = result.assetIdentifier!
-            newSelection[identifier] = result
-        }
-
-        var identifiers:[String] = newSelection.keys.map(\.description)
-        let fetchAssetResult = PHAsset.fetchAssets(withLocalIdentifiers: identifiers, options: nil)
-        // in limited access mode an identifier may not fetch the asset
-
-        for fetchAsset in fetchAssetResult.objects {
-            let anNewPGLAsset = PGLAsset(sourceAsset: fetchAsset)
-            assets.append(anNewPGLAsset)
-            identifiers.append(fetchAsset.localIdentifier)
-            // if video then cache into local file and assign localURL to asset
-            if let thisResultProvider = newSelection[fetchAsset.localIdentifier] {
-                if thisResultProvider.itemProvider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) {
-                    anNewPGLAsset.requestVideo()
-                }
-                }
-
-        }
+        let assets = PGLAsset.pickedAssets(from: results)
         parent.viewModel.addAssets(in: parent.rowId, assets: assets)
 
         // add the newPGLAssets to the targetParm
