@@ -33,6 +33,11 @@ class CoreDataWrapper: @unchecked Sendable  {
     }
 
 
+    /// Set once the "iCloud storage full" notice has been shown, so the
+    /// repeating export retries show it only once per app session.
+    /// Only read and written on the main actor.
+    private var hasShownQuotaNotice = false
+
     lazy var persistentContainer: NSPersistentContainer = {
 
         // Create a container that can load CloudKit-backed stores
@@ -257,6 +262,52 @@ extension CoreDataWrapper {
                 syncLog.error("CloudKit blocking recordName=\(recordID.recordName, privacy: .public) zone=\(recordID.zoneID.zoneName, privacy: .public) reason=\(itemError.localizedDescription, privacy: .public)")
             }
         }
+
+        if Self.isQuotaExceeded(error) {
+            Task { @MainActor in
+                self.showQuotaExceededNotice()
+            }
+        }
+    }
+
+    /**
+     True when CloudKit refused the sync because the user's iCloud storage is full.
+     The private database counts against the user's own iCloud quota, so only the
+     user can fix it. The quota error may be the event error itself, a per-record
+     error inside a `partialFailure`, or wrapped as the underlying error.
+     */
+    static func isQuotaExceeded(_ error: NSError) -> Bool {
+        if error.domain == CKError.errorDomain {
+            if error.code == CKError.Code.quotaExceeded.rawValue { return true }
+            if let partialErrors = error.userInfo[CKPartialErrorsByItemIDKey] as? [AnyHashable: NSError],
+               partialErrors.values.contains(where: { isQuotaExceeded($0) }) {
+                return true
+            }
+        }
+        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError {
+            return isQuotaExceeded(underlying)
+        }
+        return false
+    }
+
+    /// Tell the user once per session that stacks are kept on this device but
+    /// will not sync until iCloud storage is freed. The export keeps retrying,
+    /// so sync resumes on its own once space is available.
+    @MainActor
+    func showQuotaExceededNotice() {
+        guard !hasShownQuotaNotice,
+              let myAppDelegate = UIApplication.shared.delegate as? AppDelegate,
+              myAppDelegate.frontViewController() != nil
+            // no window yet - a later retry will show the notice
+        else { return }
+        hasShownQuotaNotice = true
+
+        let alert = UIAlertController(
+            title: NSLocalizedString("iCloud Storage Full", comment: "Alert title when CloudKit sync fails because the user's iCloud storage is full"),
+            message: NSLocalizedString("Your stacks are saved on this device but can't sync to your other devices. Free up iCloud storage in Settings and syncing will resume automatically.", comment: "Alert message when CloudKit sync fails because the user's iCloud storage is full"),
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: "Default action"), style: .default))
+        myAppDelegate.displayUser(alert: alert)
     }
 }
 

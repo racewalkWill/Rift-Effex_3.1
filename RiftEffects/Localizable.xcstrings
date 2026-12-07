@@ -2651,6 +2651,59 @@
         }
       }
     },
+    "iCloud Storage Full" : {
+      "comment" : "Alert title when CloudKit sync fails because the user's iCloud storage is full",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Úložiště na iCloudu je plné"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud-Speicher voll"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Almacenamiento de iCloud lleno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stockage iCloud saturé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Spazio di iCloud esaurito"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloudストレージがいっぱいです"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Armazenamento do iCloud Cheio"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iCloud 储存空间已满"
+          }
+        }
+      }
+    },
     "Image" : {
       "comment" : "Filter parameter display name",
       "localizations" : {
@@ -9397,6 +9450,59 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "偏航角（以弧度为单位）。"
+          }
+        }
+      }
+    },
+    "Your stacks are saved on this device but can't sync to your other devices. Free up iCloud storage in Settings and syncing will resume automatically." : {
+      "comment" : "Alert message when CloudKit sync fails because the user's iCloud storage is full",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vaše zásobníky jsou uložené v tomto zařízení, ale nelze je synchronizovat s vašimi dalšími zařízeními. Uvolněte úložiště na iCloudu v Nastavení a synchronizace se automaticky obnoví."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Deine Stapel sind auf diesem Gerät gesichert, können aber nicht mit deinen anderen Geräten synchronisiert werden. Gib in den Einstellungen iCloud-Speicher frei, dann wird die Synchronisierung automatisch fortgesetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tus pilas están guardadas en este dispositivo, pero no se pueden sincronizar con tus otros dispositivos. Libera espacio de almacenamiento de iCloud en Ajustes y la sincronización se reanudará automáticamente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vos piles de filtres sont enregistrées sur cet appareil, mais ne peuvent pas être synchronisées avec vos autres appareils. Libérez de l’espace de stockage iCloud dans Réglages et la synchronisation reprendra automatiquement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Le tue pile sono salvate su questo dispositivo, ma non possono essere sincronizzate con gli altri tuoi dispositivi. Libera spazio di iCloud in Impostazioni e la sincronizzazione riprenderà automaticamente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "スタックはこのデバイスに保存されていますが、ほかのデバイスと同期できません。“設定”でiCloudストレージの空き領域を増やすと、同期が自動的に再開されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Suas pilhas estão salvas neste dispositivo, mas não podem ser sincronizadas com seus outros dispositivos. Libere espaço no armazenamento do iCloud em Ajustes e a sincronização será retomada automaticamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "你的堆栈已存储在此设备上，但无法同步到你的其他设备。在“设置”中释放 iCloud 储存空间后，同步将自动恢复。"
           }
         }
       }
