@@ -608,6 +608,13 @@ class PGLStackController: UITableViewController, UINavigationControllerDelegate,
         segueToParmController()
     }
 
+    /// iPad hardware keyboard: arrow keys only move the focus highlight; Return/Space selects.
+    /// A select pushes the parm controller - selection following focus re-opened the parms on
+    /// every focus restore after back navigation (loop) and pushed inside a focus update (UIFocusSystem SIGABRT).
+    override func tableView(_ tableView: UITableView, selectionFollowsFocusForRowAt indexPath: IndexPath) -> Bool {
+        false
+    }
+
     /// true while the trailing swipe actions of a row show
     var isSwipeActionActive = false
 
