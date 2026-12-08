@@ -143,8 +143,6 @@ static let LogRenderTargetSize = false
         // the caller must hold the wrapper strongly - this reference will not keep it alive.
 private  var userDescription: String?
 
-    var isAverageLuminanceNearZero = false
-
 @IBInspectable var debugOutputImage = false
 
 

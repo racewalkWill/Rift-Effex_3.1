@@ -32,7 +32,7 @@ class PGLRandomFilterMaker: PGLTransitionFilter {
             if let myAppStack = stackController.appStack {
                 let demoCreator = self.demoCreator
                 PGLDemo.withRandomImages {
-                    demoCreator.generateRandomStack( thisAppStack: myAppStack)
+                    await demoCreator.generateRandomStack( thisAppStack: myAppStack)
                 }
             }
 

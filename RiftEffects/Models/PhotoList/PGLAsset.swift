@@ -323,6 +323,13 @@ class PGLAsset: Hashable, Equatable, Identifiable {
         return !imageNotAvailable()
     }
 
+    /// true if there is no image and no request for one - a released asset
+    /// (see #releaseCachedImages) needs a new #startImageRequestTask.
+    /// Transient picker images have no request ID so never answer true
+    func needsImageRequest() -> Bool {
+        return imageNotAvailable() && imageRequestID == nil && !isTransient
+    }
+
     func resetCenterScaler() {
         if ciImage == nil { return }
         centerScaler = setCenterScaler(to: ciImage!)

@@ -86,12 +86,6 @@ class Renderer: NSObject, MTKViewDelegate {
     var myCaptureSession: PGLCaptureOutput?
     var DoCapture = false
     var childDeviceRenderer: PGLRenderOnAirPlay?
-    // metalView is temp set for measuringLuminance
-    // normally nil
-    var metalView: MTKView?
-//    var lastRenderedImage: CIImage? added by Claude, not used
-
-    var lastStackOutputImage: CIImage?
 
 
     @MainActor
@@ -134,60 +128,38 @@ class Renderer: NSObject, MTKViewDelegate {
         return PGLScaleDownFrame.initZoomPanFilter()
     }
 
-    // MARK: Optimize stacks
-    func shouldMeasureLuminance() -> Bool {
-        return metalView != nil
+    // MARK: Output luminance
+    /// Average perceived luminance 0...1 of image as it is drawn in the render target.
+    /// Prepares the image like #captureHEIFImage - crop to the render rect, clamp, composite
+    /// over black (transparent shows as black on screen) - then renders a 1x1 CIAreaAverage.
+    /// Answers nil if there is no render context yet or the render rect is empty.
+    /// Used by PGLDemo to reject random filters that draw a black screen
+    static func displayLuminance(of image: CIImage, size: CGSize = RenderTargetSize) -> CGFloat? {
+        guard let context = Renderer.ciContext
+        else { return nil }
+        let renderRect = CGRect(origin: .zero, size: size)
+        guard !renderRect.isEmpty
+        else { return nil }
 
-    }
+        let displayed = image.cropped(to: renderRect)
+            .applyingFilter("CIColorClamp",
+                            parameters: [
+                                "inputMinComponents": CIVector(x: 0, y: 0, z: 0, w: 0),
+                                "inputMaxComponents": CIVector(x: 1, y: 1, z: 1, w: 1)
+                            ])
+            .composited(over: CIImage(color: .black).cropped(to: renderRect))
+        let average = displayed.applyingFilter("CIAreaAverage",
+                                               parameters: [kCIInputExtentKey: CIVector(cgRect: renderRect)])
 
-    func isAverageLuminanceNearZero(threshold : CGFloat = 0.0, viewSize: CGSize) -> Bool {
-        // Use lastStackOutputImage (before compositing over black background)
-        // to avoid infinite extent from CIImage.black compositing
-        NSLog (#function, String(describing: self))
-        if let ciOutput = lastStackOutputImage?.cropForInfiniteExtent(cropSize:(viewSize)) {
-            let extent = ciOutput.extent
-                // CIAreaAverage returns a 1x1 image with RGBA average
-            // need to render the ciOutput
-          guard let areaAverageFilter = CIFilter(name: "CIAreaAverage") else { return false }
-          areaAverageFilter.setValue(ciOutput, forKey: kCIInputImageKey)
-          areaAverageFilter.setValue(CIVector(cgRect: extent), forKey: kCIInputExtentKey)
+        var bitmap = [Float](repeating: 0, count: 4)
+        context.render(average,
+                       toBitmap: &bitmap,
+                       rowBytes: 4 * MemoryLayout<Float>.size,
+                       bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                       format: .RGBAf,
+                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
 
-            guard let outputImage = areaAverageFilter.outputImage else { return false }
-
-                var bitmap = [UInt8](repeating: 0, count: 4)
-                ciMetalContext.render(outputImage,
-                               toBitmap: &bitmap,
-                               rowBytes: 4,
-                               bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
-                               format: .RGBA8,
-                               colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
-
-                let r = CGFloat(bitmap[0]) / 255.0
-                let g = CGFloat(bitmap[1]) / 255.0
-                let b = CGFloat(bitmap[2]) / 255.0
-
-                // Compute perceived luminance
-                let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-                return luminance <= threshold
-
-        }
-        else { return false }
-    }
-
-    fileprivate func postRunLuminanceNotification() {
-        let runMeasureNotification = Notification(name: PGLRunLuminanceMeasureFlag)
-        
-        NotificationCenter.default.post(runMeasureNotification)
-        NSLog(#function , "PGLRunLuminanceMeasureFlag posted")
-    }
-    
-    func useLuminanceMeasurementForStacks(myView: MTKView?)  {
-        // will be set to nil after optimize has the luminanceMeasures
-        metalView = myView
-        if metalView != nil {
-            postRunLuminanceNotification()
-        }
-        
+        return CGFloat(0.2126 * bitmap[0] + 0.7152 * bitmap[1] + 0.0722 * bitmap[2])
     }
 
 //    func currentDrawableAsCIImage(from view: MTKView) -> CIImage? {
@@ -223,12 +195,7 @@ class Renderer: NSObject, MTKViewDelegate {
             // Prefer a scale derived from context (deprecated: UIScreen.main)
             let contextScale: CGFloat = { 
                 // Try to derive from an on-screen context; captureImage is usually called from a view controller context.
-                // Use the most recently used MTKView if available, otherwise fall back.
-                if let view = self.metalView, 
-                   let scale = view.window?.windowScene?.screen.scale { 
-                    return scale 
-                } 
-                // As a secondary option, try the current trait collection on the key window if accessible.
+                // Try the current trait collection on the key window if accessible.
                 if let scale = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.traitCollection.displayScale { 
                     return scale 
                 } 
@@ -556,7 +523,6 @@ class Renderer: NSObject, MTKViewDelegate {
                 else { return }
                 let backBounds = CGRect(x: 0, y: 0, width: dSize.width, height: dSize.height)
                 var ciOutputImage = currentStack.stackOutputImage((appStack.showFilterImage))
-                lastStackOutputImage = ciOutputImage
                 // if external device running - show the outputImage
                 childDeviceRenderer?.thisFrame = ciOutputImage
                 childDeviceRenderer?.drawInAirPlay()
@@ -621,18 +587,6 @@ class Renderer: NSObject, MTKViewDelegate {
 
                         }
 
-
-                }
-                if shouldMeasureLuminance() {
-                    if currentStack.isEmptyStack() {
-                        metalView = nil // end this measure loop -- no stack
-                        return
-                    }
-                    let luminanceIsNearZero = self.isAverageLuminanceNearZero(threshold: 0.0, viewSize: dSize)
-                    currentStack.currentFilter().isAverageLuminanceNearZero = luminanceIsNearZero
-                    NSLog(#function + " luminanceIsNearZero: \(luminanceIsNearZero)")
-                    self.postRunLuminanceNotification()
-                        // trigger next filter change
 
                 }
 

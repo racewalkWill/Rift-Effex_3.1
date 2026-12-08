@@ -24,7 +24,6 @@ enum PGLMenuLabel: String {
     case Record = "Record"
     case Guide = "Guide"
     case Music = "Music"
-    case Optimize = "Optimize"
     case Copy = "Copy"
     case Paste = "Paste"
     case Delete = "Delete"
@@ -49,7 +48,6 @@ enum PGLMenuLabel: String {
             case .Record: return NSLocalizedString("Record", comment: "Menu title")
             case .Guide: return NSLocalizedString("Guide", comment: "Menu title")
             case .Music: return NSLocalizedString("Music", comment: "Menu title")
-            case .Optimize: return NSLocalizedString("Optimize", comment: "Menu title")
             case .Copy: return NSLocalizedString("Copy", comment: "Menu title")
             case .Paste: return NSLocalizedString("Paste", comment: "Menu title")
             case .Delete: return NSLocalizedString("Delete", comment: "Menu title")

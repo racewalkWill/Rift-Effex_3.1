@@ -4087,6 +4087,7 @@
     },
     "Optimize" : {
       "comment" : "Menu title",
+      "extractionState" : "stale",
       "localizations" : {
         "cs" : {
           "stringUnit" : {

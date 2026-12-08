@@ -70,8 +70,4 @@ class PGLFilterIndent: Hashable, Equatable , @preconcurrency CustomDebugStringCo
             aCell.backgroundColor = .clear
         }
     }
-
-    func isAverageLuminanceNearZero() -> Bool {
-        return filter.isAverageLuminanceNearZero
-    }
 }

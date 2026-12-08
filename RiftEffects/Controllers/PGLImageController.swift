@@ -181,7 +181,7 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
 
         PGLDemo.withRandomImages { [weak self] in
             guard let self else { return }
-            demoGenerator.generateRandomStack( thisAppStack: self.appStack )
+            await demoGenerator.generateRandomStack( thisAppStack: self.appStack )
         }
 
 
@@ -1084,12 +1084,6 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
             guard let self else { return }
             self.musicButtonTapped(controllerMusicBtn: self.moreBtn)
         } ,
-                     // use this menu command on the iPad to work on the optimize stack debugging
-//         UIAction(title: PGLMenuLabel.Optimize.localizedTitle, image:UIImage(systemName: "flag.circle.fill")) { [weak self]
-//            action in
-//            guard let self else { return }
-//            self.optimizeStack(controllerMusicBtn: self.moreBtn)
-//        }
             ] )
         moreBtn.menu = contextMenu
     }

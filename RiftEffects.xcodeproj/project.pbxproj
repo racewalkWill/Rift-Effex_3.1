@@ -123,7 +123,6 @@
 		A3AF92DD2D40093A001E4785 /* PGLFilterAttributeAffine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3AF92DC2D40093A001E4785 /* PGLFilterAttributeAffine.swift */; };
 		A3AF92DF2D400952001E4785 /* PGLFilterAttributeColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3AF92DE2D400952001E4785 /* PGLFilterAttributeColor.swift */; };
 		A3AF92E12D4009BF001E4785 /* PGLAttributeRectangle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3AF92E02D4009BF001E4785 /* PGLAttributeRectangle.swift */; };
-		A3B412962E5B72810060BDC6 /* PGLAppStackOptimize.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B412952E5B72810060BDC6 /* PGLAppStackOptimize.swift */; };
 		A3B5A1412922753B003DBE92 /* AAPLShaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = A3B5A1402922753B003DBE92 /* AAPLShaders.metal */; };
 		A3B5BCB02BAFA373007606D0 /* PGLGradientChildFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B5BCAF2BAFA373007606D0 /* PGLGradientChildFilter.swift */; };
 		A3B6EC0D2E1C404400EBCE55 /* PGLMusic.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B6EC0C2E1C404400EBCE55 /* PGLMusic.swift */; };
@@ -371,7 +370,6 @@
 		A3AF92DC2D40093A001E4785 /* PGLFilterAttributeAffine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLFilterAttributeAffine.swift; sourceTree = "<group>"; };
 		A3AF92DE2D400952001E4785 /* PGLFilterAttributeColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLFilterAttributeColor.swift; sourceTree = "<group>"; };
 		A3AF92E02D4009BF001E4785 /* PGLAttributeRectangle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLAttributeRectangle.swift; sourceTree = "<group>"; };
-		A3B412952E5B72810060BDC6 /* PGLAppStackOptimize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLAppStackOptimize.swift; sourceTree = "<group>"; };
 		A3B5A13F2922753B003DBE92 /* AAPLShaderTypes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = AAPLShaderTypes.h; sourceTree = "<group>"; };
 		A3B5A1402922753B003DBE92 /* AAPLShaders.metal */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.metal; path = AAPLShaders.metal; sourceTree = "<group>"; };
 		A3B5BCAF2BAFA373007606D0 /* PGLGradientChildFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLGradientChildFilter.swift; sourceTree = "<group>"; };
@@ -555,7 +553,6 @@
 				A3BF50A024D32A3400CD5114 /* PGLFilterStack.swift */,
 				A3E17A1A29F5DBB2006A39A6 /* PGLFilterStackDemo.swift */,
 				A3BF508624D32A3400CD5114 /* PGLAppStack.swift */,
-				A3B412952E5B72810060BDC6 /* PGLAppStackOptimize.swift */,
 				A38E6FF42DD0EBD300E050DC /* PGLFilterIndent.swift */,
 				A35311002C33571300FB29EA /* PGLStackSection.swift */,
 			);
@@ -1120,7 +1117,6 @@
 				A320F6262669550E008F6090 /* PGLInfoPrivacyController.swift in Sources */,
 				A3BF50EB24D32A3400CD5114 /* PGLVisionDetection.swift in Sources */,
 				A3BB63AD2F21915B001ADFE1 /* EstimatedRunTime.swift in Sources */,
-				A3B412962E5B72810060BDC6 /* PGLAppStackOptimize.swift in Sources */,
 				A30BF4332CEA503A0062C84C /* PGLRandomParms.swift in Sources */,
 				A3BF511324D32A3400CD5114 /* PGLFilterAttributeAttributedString.swift in Sources */,
 				A3BF512824D32A3400CD5114 /* PGLFilterStack.swift in Sources */,

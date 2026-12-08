@@ -615,7 +615,7 @@ class PGLFilterStack: Equatable, Hashable  {
         return !activeFilters.isEmpty
     }
 
-    fileprivate func childStackResetParent() {
+    func childStackResetParent() {
         if isChildStack() {
             // update the parent state too
             if let parentImageAttribute = parentAttribute as? PGLFilterAttributeImage {

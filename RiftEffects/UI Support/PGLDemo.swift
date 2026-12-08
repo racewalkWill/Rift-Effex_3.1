@@ -72,26 +72,125 @@ class PGLDemo {
     }
 
         // MARK: Demo
-    func addFiltersTo(stack: PGLFilterStack) {
-            // put NumOfFilters random filters on the stack
+    func addFiltersTo(stack: PGLFilterStack, filterCount: Int? = nil) {
+            // put filterCount (default NumOfFilters) random filters on the stack
             // filters from random groups in singleFilterGroups
+            // An existing black output (video frame not ready, images not loaded)
+            // can not be judged - filters are then added without the check
+        let measureOutput = measureFilterOutput && (stackOutputIsVisible(stack) ?? true)
 
+        for _ in 0..<(filterCount ?? NumOfFilters) {
+            addCheckedFilter(stack: stack, measureOutput: measureOutput) {
+                let groupIndex = Int.random(in: 0 ..< PGLDemo.SingleFilterGroups.count)
+                let aGroup = PGLDemo.SingleFilterGroups[groupIndex]
+                let aFilterIndex = Int.random(in: 0 ..< aGroup.count)
+                return aGroup[aFilterIndex].pglSourceFilter()
+            }
+        }
+    }
 
-            //        for aGroup in PGLDemo.SingleFilterGroups {
-        for _ in 0..<NumOfFilters {
-            let groupIndex = Int.random(in: 0 ..< PGLDemo.SingleFilterGroups.count)
-            let aGroup = PGLDemo.SingleFilterGroups[groupIndex]
-            let aFilterIndex = Int.random(in: 0 ..< aGroup.count)
-            guard let thisFilter = aGroup[aFilterIndex].pglSourceFilter() else {
+    /// appends a filter from makeFilter with image inputs and random parms.
+    /// A filter that leaves the stack output black gets new random parms, then is
+    /// replaced by another filter from makeFilter - up to MaxFilterTries.
+    /// Only the new filter is removed so the stack keeps its last visible output.
+    /// Answers the accepted filter, nil if every try was black
+    @discardableResult
+    func addCheckedFilter(stack: PGLFilterStack, measureOutput: Bool,
+                          makeFilter: () -> PGLSourceFilter?) -> PGLSourceFilter? {
+        for filterTry in 1...PGLDemo.MaxFilterTries {
+            guard let thisFilter = makeFilter() else {
                 continue
             }
             thisFilter.setDefaults()
             Logger(subsystem: LogSubsystem, category: LogCategory).notice("addFiltersTo \(thisFilter.localizedName()) \(String(describing: thisFilter.filterName))")
             stack.appendFilter(thisFilter)
                 // will parmState to inputPriorState if there is prior input
+            let pushedStackCount = appStack.pushedStacks.count
+                // a child stack added by setImageInputs becomes the viewerStack
             setImageInputs(thisFilter)
             thisFilter.setRandomParms()
+
+            if !measureOutput || hasVideoInput(thisFilter)
+                || findVisibleOutput(filter: thisFilter, stack: stack) {
+                Logger(subsystem: LogSubsystem, category: LogCategory).notice("addFiltersTo accepted \(String(describing: thisFilter.filterName), privacy: .public) on try \(filterTry, privacy: .public)")
+                return thisFilter
+            }
+            Logger(subsystem: LogSubsystem, category: LogCategory).notice("addFiltersTo rejected black output \(String(describing: thisFilter.filterName), privacy: .public) on try \(filterTry, privacy: .public)")
+            discardRandomFilter(thisFilter, stack: stack, pushedStackCount: pushedStackCount)
         }
+        return nil
+    }
+
+    // MARK: Output check
+        /// stack output luminance at or below this is a black screen
+    static let BlackLuminanceThreshold: CGFloat = 0.02
+        /// random filters tried for each filter slot of addFiltersTo(stack:)
+    static let MaxFilterTries = 3
+        /// random parm settings tried for each filter
+    static let MaxParmTries = 3
+        /// inputTime values tried for an animated filter - may be black at one end of the animation
+    static let TimeInputTries: [Double] = [0.0, 0.5, 1.0]
+
+        /// set by generateRandomStack when the random images are loaded.
+        /// false skips the output check - unloaded images measure as black
+    var measureFilterOutput = false
+
+    /// true if the stack output is not black. nil if it can not be measured (no render context)
+    func stackOutputIsVisible(_ stack: PGLFilterStack) -> Bool? {
+        guard stack.stackHasFilter()
+        else { return nil }  // empty stack has no output to judge
+        guard let luminance = Renderer.displayLuminance(of: stack.stackOutputImage(false))
+        else { return nil }
+        return luminance > PGLDemo.BlackLuminanceThreshold
+    }
+
+    /// tries random parms, and for an animated filter several inputTime values,
+    /// until the stack output is not black. A visible inputTime is kept.
+    /// Answers false if every try is black
+    fileprivate func findVisibleOutput(filter: PGLSourceFilter, stack: PGLFilterStack) -> Bool {
+        let hasTimeInput = filter.localFilter.inputKeys.contains(kCIInputTimeKey)
+        for parmTry in 1...PGLDemo.MaxParmTries {
+            if parmTry > 1 {
+                filter.setRandomParms()
+            }
+            if hasTimeInput {
+                for aTime in PGLDemo.TimeInputTries {
+                    filter.setNumberValue(newValue: NSNumber(value: aTime), keyName: kCIInputTimeKey)
+                    if stackOutputIsVisible(stack) ?? true {
+                        return true
+                    }
+                }
+            } else if stackOutputIsVisible(stack) ?? true {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// a video input has no frame until playback starts - its output can not be judged
+    fileprivate func hasVideoInput(_ filter: PGLSourceFilter) -> Bool {
+        for anImageKey in filter.imageInputAttributeKeys {
+            guard let imageAssets = filter.attribute(nameKey: anImageKey)?.inputCollection?.imageAssets
+            else { continue }
+            if imageAssets.contains(where: { $0.isVideo() }) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// removes a rejected random filter. It was never shown or saved, so it is kept out of
+    /// the stack removedFilters. Any child stack it added is closed and the viewerStack
+    /// moves back up to the stack
+    fileprivate func discardRandomFilter(_ filter: PGLSourceFilter, stack: PGLFilterStack, pushedStackCount: Int) {
+        let extraPushedStacks = appStack.pushedStacks.count - pushedStackCount
+        if extraPushedStacks > 0 {
+            appStack.popToParentStack(upTo: -extraPushedStacks)
+        }
+        filter.removeImagesTo(collectImagesList: PGLImageList())
+            // posts the transition removes and stops child stack animations
+        _ = stack.removeLastFilter()
+        stack.removedFilters.removeAll { $0 === filter }
     }
 
     func setDemoImageInputs(imageParm: PGLFilterAttribute) {
@@ -194,6 +293,13 @@ class PGLDemo {
         let childStack = appStack.viewerStack // the new childStack
 
         addFiltersTo(stack: childStack)
+        if !childStack.stackHasFilter() {
+                // every child filter was rejected as black - use images instead
+            childStack.childStackResetParent()
+            childStack.parentAttribute = nil
+            appStack.popToParentStack()
+            return false
+        }
         return true
     }
 
@@ -217,11 +323,13 @@ class PGLDemo {
     }
 
         // MARK: Random
-    func generateRandomStack( thisAppStack: PGLAppStack    ) {
+    func generateRandomStack( thisAppStack: PGLAppStack    ) async {
 
+            // filter output is checked for black as the stack is built -
+            // the photos must be loaded first or every output measures black
+        measureFilterOutput = await PGLDemo.awaitRandomImagesReady()
 
         templateDemoSetup( currentAppStack: thisAppStack)
-        var firstRandomFilter: PGLSourceFilter
 
         if PGLDemo.CurrentDemoGroup >= PGLDemo.CompositeGroups.count {
                 // keeps moving forward each time random button is clicked
@@ -231,43 +339,33 @@ class PGLDemo {
 
         let group1 = PGLDemo.CompositeGroups[PGLDemo.CurrentDemoGroup]
         let targetStack = appStack.viewerStack // appStack.outputFilterStack()
-        firstRandomFilter = group1[PGLDemo.Category1Index].pglSourceFilter()!
+        let measureOutput = measureFilterOutput && (stackOutputIsVisible(targetStack) ?? true)
 
-        if PGLDemo.Category1Index < (group1.count - 1 ){
-
-            addFiltersTo(stack: targetStack)
-
-            targetStack.stackName = "Random Filters"
-                //was  firstRandomFilter.filterName + "+ various filters"
-            targetStack.stackType = targetStack.stackName
-            if saveOutputToPhotoLib {
-                targetStack.exportAlbumName = "Random" }
-            else { targetStack.exportAlbumName = nil }
-
-                // set the stack with the title, type, exportAlbum for save
-            Logger(subsystem: LogSubsystem, category: LogCategory).notice("PGLDemo multipleInputTransitionFilters \(targetStack.stackName)")
-                //                targetStack.saveStackImage()
-                // confirm that output is saved and the coreData has saved
-
-            PGLDemo.Category1Index += 1
-
-            PGLDemo.CurrentDemoGroup += 1
-                // increment
-        } else {
-            PGLDemo.Category1Index = 0 // reset
+            // the first filter is a composite or transition filter - its images are the
+            // stack input. Category1Index steps through the group on each click.
+            // Category1Index is shared by the groups so it wraps to the group size
+        let firstRandomFilter = addCheckedFilter(stack: targetStack, measureOutput: measureOutput) {
+            let firstFilterIndex = PGLDemo.Category1Index % group1.count
+            PGLDemo.Category1Index = (firstFilterIndex + 1) % group1.count
+            return group1[firstFilterIndex].pglSourceFilter()
         }
+        PGLDemo.CurrentDemoGroup += 1
+
+        addFiltersTo(stack: targetStack, filterCount: NumOfFilters - 1)
+
+        targetStack.stackName = "Random Filters"
+            //was  firstRandomFilter.filterName + "+ various filters"
+        targetStack.stackType = targetStack.stackName
+        if saveOutputToPhotoLib {
+            targetStack.exportAlbumName = "Random" }
+        else { targetStack.exportAlbumName = nil }
+
+            // set the stack with the title, type, exportAlbum for save
+        Logger(subsystem: LogSubsystem, category: LogCategory).notice("PGLDemo multipleInputTransitionFilters \(targetStack.stackName) first filter \(String(describing: firstRandomFilter?.filterName), privacy: .public)")
+
         templateDemoCompletion(startingDemoFilter: firstRandomFilter)
-
-//        thisAppStack.optimizeStack()
-        // 4/22/26  just run the optimize later using the menu command
-        
-   let updateFilterNotification = Notification(name:PGLHideParmControlsOnFilterChange)
-        NotificationCenter.default.post(name: updateFilterNotification.name, object: nil, userInfo: ["sender" : self as AnyObject])
-//            // triggers PGLImageController to set view.isHidden to false
-//            // show the new results !
+            // posts PGLHideParmControlsOnFilterChange - PGLImageController shows the new results
     }
-
-       
 
         // MARK: Setup
 
@@ -279,11 +377,11 @@ class PGLDemo {
         setInputToPrior = appStack.viewerStack.stackHasFilter()
     }
 
-    func templateDemoCompletion( startingDemoFilter: PGLSourceFilter ) {
+    func templateDemoCompletion( startingDemoFilter: PGLSourceFilter? ) {
 
         appStack.viewerStack.activeFilterIndex = 0
         if setInputToPrior {
-            startingDemoFilter.setInputImageParmState(newState: ParmInputState.inputPriorFilter)
+            startingDemoFilter?.setInputImageParmState(newState: ParmInputState.inputPriorFilter)
         }
 
         let updateFilterNotification = Notification(name:PGLHideParmControlsOnFilterChange)
@@ -295,10 +393,6 @@ class PGLDemo {
         let notificationRedrawFilter = Notification(name: PGLRedrawFilterChange)
         NotificationCenter.default.post(name: notificationRedrawFilter.name, object: nil, userInfo: ["filterHasChanged" : true as AnyObject])
             // trigger several frames of redraw
-
-
-//        let optimizeStack = Notification(name: PGLOptimizeStack)
-//        NotificationCenter.default.post(optimizeStack)
 
     }
 
@@ -542,11 +636,41 @@ extension PGLDemo {
 
     /// runs a random or demo build after the random images are chosen.
     /// Bridges the synchronous menu and swipe actions to the async choice
-    static func withRandomImages(_ build: @escaping @MainActor () -> Void) {
+    static func withRandomImages(_ build: @escaping @MainActor () async -> Void) {
         Task { @MainActor in
             guard await ensureRandomImages() else { return }
-            build()
+            await build()
         }
+    }
+
+    /// waits until the RandomImageList photos have images so a random filter's output
+    /// can be measured. Released assets (PGLAppStack #releaseTopStack) are reloaded if they
+    /// are still empty after a short wait - an early reload would duplicate a request in flight.
+    /// Videos are not waited for. Answers false on timeout
+    static func awaitRandomImagesReady(timeout: Duration = .seconds(3)) async -> Bool {
+        guard let randomImages = RandomImageList
+        else { return false }
+        let photoAssets = randomImages.imageAssets.filter { !$0.isVideo() }
+        let clock = ContinuousClock()
+        let reloadTime = clock.now + .milliseconds(500)
+        let endTime = clock.now + timeout
+        var reloadDone = false
+
+        while photoAssets.contains(where: { $0.imageNotAvailable() }) {
+            if clock.now >= endTime {
+                Logger(subsystem: LogSubsystem, category: LogCategory).notice("PGLDemo #awaitRandomImagesReady timeout")
+                return false
+            }
+            if !reloadDone && clock.now >= reloadTime {
+                reloadDone = true
+                let releasedAssets = photoAssets.filter { $0.needsImageRequest() }
+                if !releasedAssets.isEmpty {
+                    _ = PGLAsset.runCacheLoad(releasedAssets)
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return true
     }
 
     /// asks the user for the random images and sets RandomImageList.
