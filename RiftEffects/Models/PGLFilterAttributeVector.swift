@@ -123,13 +123,106 @@ class PGLFilterAttributeVector: PGLFilterAttribute {
            {endPoint = getVectorValue() }
     }
     func setVectorStartPoint(){
+        clearVaryHistory()  // a new Vary - nothing to step back to
         startPoint = getVectorValue()
+    }
+
+    /// the user dragged this point - a running Vary continues from the new position
+    /// instead of returning to its old path
+    func rebaseVary() {
+        guard hasAnimation(), startPoint != nil
+            else { return }
+        setVectorStartPoint()
+        setRandomVectorEndPoint()
+        incrementDirection = 1
+    }
+
+    // MARK: Vary step backward
+    /// one leg of the Vary - the point moves start to end and back, then a new random
+    /// segment starts. The random points are kept for the pause jog dial step backward.
+    struct VarySegment {
+        let startPoint: CIVector
+        let endPoint: CIVector
+    }
+
+    /// prior segments - the step backward goes back at most two starting points
+    var varyHistory = [VarySegment]()
+    /// segments stepped back through - stepping forward again retraces them
+    /// before new random segments are made
+    var varyRedo = [VarySegment]()
+    static let maxVaryHistory = 2
+
+    func clearVaryHistory() {
+        varyHistory.removeAll()
+        varyRedo.removeAll()
+    }
+
+    func currentVarySegment() -> VarySegment? {
+        guard let start = startPoint, let end = endPoint
+            else { return nil }
+        return VarySegment(startPoint: start, endPoint: end)
+    }
+
+    func restoreVary(segment: VarySegment) {
+        startPoint = segment.startPoint
+        endPoint = segment.endPoint
+            // endPoint didSet recomputes vectorLength and the angle
+    }
+
+    /// forward step at the end of a segment - keep it for the step backward then
+    /// retrace a segment stepped back through or make a new random one
+    func nextVarySegment() {
+        if let finishedSegment = currentVarySegment() {
+            varyHistory.append(finishedSegment)
+            if varyHistory.count > PGLFilterAttributeVector.maxVaryHistory {
+                varyHistory.removeFirst()
+            }
+        }
+        if let redoSegment = varyRedo.popLast() {
+            restoreVary(segment: redoSegment)
+        } else {
+            setRandomVectorStartPoint()
+            setRandomVectorEndPoint()
+        }
+        varyStepCounter = 0
+    }
+
+    /// the pause jog dial step backward - the inverse of the forward addAnimationStepTime(direction:)
+    override func reverseAnimationStepTime() {
+        if incrementDirection > 0 && varyStepCounter <= 1 {
+            // the first step of this segment - the forward step came from the
+            // end of the prior segment (counter -(varyTotalFrames + 1))
+            if let currentSegment = currentVarySegment(),
+               let priorSegment = varyHistory.popLast() {
+                varyRedo.append(currentSegment)
+                restoreVary(segment: priorSegment)
+                varyStepCounter = -(varyTotalFrames + 1)
+                incrementDirection = -1
+                incrementValueDelta()
+                return
+            }
+            // the oldest start point - back to it and hold there
+            if varyStepCounter == 1 {
+                varyStepCounter = 0
+                incrementValueDelta()
+            }
+            return
+        }
+        varyStepCounter -= incrementDirection
+        if abs(varyStepCounter) > varyTotalFrames {
+            // the forward step flipped the direction here
+            incrementDirection = incrementDirection * -1
+            if attributeValueDelta != nil
+                { attributeValueDelta = attributeValueDelta! * -1 }
+        }
+        incrementValueDelta()
     }
     // Vary action on UI.. set the vector move start point
 
     func endVectorPan() {
         startPoint = nil
         endPoint = nil
+        clearVaryHistory()
     }
 
     func setRandomVectorEndPoint() {
@@ -350,12 +443,21 @@ class PGLFilterAttributeVector: PGLFilterAttribute {
 
     }
 
-    override  func addAnimationStepTime() {
+    override  func addAnimationStepTime(direction: PGLStepDirection) {
         // called on every frame
         // if animationTime is nil then animation is not running
         // adds the delta value (currentDt) to the parm
 
         if !hasAnimation() { return }  // animationTime is Float
+        switch direction {
+            case .hold:
+                return
+            case .backward:
+                reverseAnimationStepTime()
+                return
+            case .forward:
+                break
+        }
 
         if (abs(varyStepCounter) > varyTotalFrames) {
             // || (varyStepCounter < 0) {
@@ -372,8 +474,7 @@ class PGLFilterAttributeVector: PGLFilterAttribute {
             if incrementDirection >= 0 {
                 // on the start point switch
 //                NSLog("\(String(describing:self)) PGLFilterAttributeVector set startPoint & endPoint")
-                setRandomVectorStartPoint()
-                setRandomVectorEndPoint()
+                nextVarySegment()
             }
             if attributeValueDelta != nil
                 { attributeValueDelta = attributeValueDelta! * -1 }

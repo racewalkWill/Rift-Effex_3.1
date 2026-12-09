@@ -438,6 +438,14 @@ class PGLFilterAttributeImage: PGLFilterAttribute {
         super.increment()
     }
 
+    override func decrement() {
+        if isLinkTarget {
+            // the master decrements the shared list
+            return
+        }
+        super.decrement()
+    }
+
     // MARK: Video
 /// videoFrameChange
      func updateVideoFrame() {

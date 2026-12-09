@@ -791,12 +791,25 @@ class PGLFilterAttribute {
         return attributeValueDelta  != nil
     }
 
-    func addAnimationStepTime() {
+    /// true during reverseAnimationStepTime() - flipAnimationDirectionAtEnd() then
+    /// marks the end of the prior segment instead of the start of the next
+    var isReversingStep = false
+
+    func addAnimationStepTime(direction: PGLStepDirection) {
         // called on every frame
         // if animationTime is nil then animation is not running
         // adds the delta value (currentDt) to the parm
 
         if !hasAnimation() { return }  // animationTime is Float
+        switch direction {
+            case .hold:
+                return
+            case .backward:
+                reverseAnimationStepTime()
+                return
+            case .forward:
+                break
+        }
 
         // adjust animationTime by the current dt
         if (varyStepCounter > varyTotalFrames)  {
@@ -810,10 +823,35 @@ class PGLFilterAttribute {
         incrementValueDelta()
     }
 
+    /// the pause jog dial step backward - the inverse of the forward step.
+    /// Forward: flip at varyStepCounter > varyTotalFrames, count up, add the delta.
+    /// Backward: undo the flip at the segment start (counter 0), count down, subtract the delta.
+    /// incrementValueDelta() runs with the delta negated so the subclasses
+    /// (number, angle, color, affine) need no backward version.
+    func reverseAnimationStepTime() {
+        guard let delta = attributeValueDelta
+            else { return }
+        if varyStepCounter <= 0 {
+            // back at the start of this segment - the forward step flipped here
+            varyStepCounter = varyTotalFrames + 1
+            attributeValueDelta = -delta
+        }
+        varyStepCounter -= 1
+        isReversingStep = true
+        attributeValueDelta = -(attributeValueDelta ?? delta)
+        incrementValueDelta()
+            // a value clamp at the min/max calls flipAnimationDirectionAtEnd()
+        if let steppedDelta = attributeValueDelta {
+            attributeValueDelta = -steppedDelta  // back to the forward sign
+        }
+        isReversingStep = false
+    }
+
     func flipAnimationDirectionAtEnd() {
         // if the animation has reached  max value before the varyStepCounter
         // trigger the direction change
-        varyStepCounter = 0
+        varyStepCounter = isReversingStep ? varyTotalFrames + 1 : 0
+            // stepping backward the clamp is the end of the prior segment
         if attributeValueDelta != nil
             { attributeValueDelta = attributeValueDelta! * -1 }
     }
@@ -940,6 +978,16 @@ class PGLFilterAttribute {
 
             default: Logger(subsystem: LogSubsystem, category: LogCategory).fault("new attribute class")
             }
+    }
+
+    /// the pause jog dial step backward - an image input moves back to the prior image.
+    /// Only image lists step backward, the other increment() cases are not animation.
+    func decrement() {
+        if attributeClass == AttrClass.Image.rawValue, hasInputCollection() {
+            if let priorImage = inputCollection?.decrement() {
+                aSourceFilter?.setImageValue(newValue: priorImage, keyName: attributeName!)
+            }
+        }
     }
 
     // MARK: child attributes

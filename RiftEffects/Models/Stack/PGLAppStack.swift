@@ -500,6 +500,15 @@ class PGLAppStack {
            return viewerStack
        }
 
+    /// the pause jog dial may step backward - Ken Burns, Sequenced Filters and
+    /// video only move forward
+    func canStepBackward() -> Bool {
+        if videoMgr.videoExists() {
+            return false
+        }
+        return !outputOrViewFilterStack().blocksStepBackward()
+    }
+
     func outputOrViewFilterStack() -> PGLFilterStack {
         // either the masterDataStack (the current one)
         // or the stack for the output image (another stack!)

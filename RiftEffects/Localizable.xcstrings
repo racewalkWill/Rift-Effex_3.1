@@ -793,6 +793,9 @@
         }
       }
     },
+    "Animation step" : {
+      "comment" : "Pause jog wheel - steps the paused animation forward or backward"
+    },
     "Blend Demo" : {
       "comment" : "Menu title",
       "localizations" : {
@@ -4458,6 +4461,12 @@
         }
       }
     },
+    "Pause Animation" : {
+      "comment" : "Play/pause button for the animation"
+    },
+    "Paused" : {
+      "comment" : "Pause jog wheel value - animation holds"
+    },
     "Persistence" : {
       "comment" : "Metal Perlin Noise parameter display name",
       "localizations" : {
@@ -7218,6 +7227,12 @@
         }
       }
     },
+    "Stepping backward" : {
+      "comment" : "Pause jog wheel value - animation moves backward"
+    },
+    "Stepping forward" : {
+      "comment" : "Pause jog wheel value - animation moves forward"
+    },
     "SWIPE" : {
       "comment" : "Help page title",
       "localizations" : {
@@ -7431,6 +7446,9 @@
           }
         }
       }
+    },
+    "Swipe up or down to step the animation forward or backward" : {
+      "comment" : "Pause jog wheel VoiceOver hint"
     },
     "Tap 'Guide' & follow pointer steps" : {
       "comment" : "Help page instructions",

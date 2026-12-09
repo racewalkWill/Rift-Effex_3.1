@@ -477,6 +477,48 @@ class PGLTwoColumnSplitController: UIViewController {
         return columns?.imageViewer as? PGLCompactImageController
     }
 
+    // MARK: Play/Pause button
+
+    /// the play/pause button in this container's navigation bar
+    var animationToggleItem: UIBarButtonItem?
+
+    /// show the animation state on the play/pause item and keep it updated.
+    /// The image controller hides it with no animation and shows the jog wheel when paused.
+    func installAnimationToggle(_ item: UIBarButtonItem) {
+        animationToggleItem = item
+        cancellable = NotificationCenter.default.publisher(for: PGLAnimationStateChanged)
+            .sink() { [weak self] myUpdate in
+                guard let self,
+                      let newState = myUpdate.userInfo?["animationState"] as? PGLAnimationState,
+                      let toggleItem = self.animationToggleItem
+                    else { return }
+                self.imageController()?.setAnimation(newState, toggleItem)
+            }
+        publishers.append(cancellable!)
+    }
+
+    /// a play/pause item made in code for containers without one in the storyboard -
+    /// added as the first right bar button
+    func makeAnimationToggleItem() -> UIBarButtonItem {
+        let toggleItem = UIBarButtonItem(image: UIImage(systemName: "pause.circle.fill"), style: .plain,
+                                         target: self, action: #selector(animationToggleTapped(_:)))
+        toggleItem.title = NSLocalizedString("Pause Animation", comment: "Play/pause button for the animation")
+        toggleItem.isHidden = true  // shown when an animation exists
+        navigationItem.rightBarButtonItems = [toggleItem] + (navigationItem.rightBarButtonItems ?? [])
+        return toggleItem
+    }
+
+    @objc func animationToggleTapped(_ sender: UIBarButtonItem) {
+        NotificationCenter.default.post(name: PGLPauseAnimation, object: nil, userInfo: nil)
+    }
+
+    /// on appear - the state may have changed on another screen
+    func refreshAnimationToggle() {
+        guard let toggleItem = animationToggleItem
+            else { return }
+        imageController()?.setAnimationToggleBtn(barButtonItem: toggleItem)
+    }
+
     override func releaseNotifications() {
         super.releaseNotifications()
         for aCancel in publishers {

@@ -140,6 +140,9 @@ class PGLKenBurnsFilter: PGLTransitionFilter {
             //            case kCIInputTargetImageKey
             //        }
 
+        if PGLAnimationClock.shared.stepDirection != .forward {
+            return  // paused - Ken Burns does not step backward, see blocksStepBackward()
+        }
         var dissolveNextAttribute = attribute(nameKey: kCIInputTargetImageKey)
             // initially kCIInputTargetImageKey is offscreen
             // initially the kCIInputImageKey is the currentDisplay
@@ -217,6 +220,11 @@ class PGLKenBurnsFilter: PGLTransitionFilter {
             nextPanZoom?.addFilterStepTime()
         }
 
+    }
+
+    /// the frame counter and the two internal panZoom filters only move forward
+    override func blocksStepBackward() -> Bool {
+        return effectFrames > 0
     }
 
     override func setTimerDt(lengthSeconds: Float) {

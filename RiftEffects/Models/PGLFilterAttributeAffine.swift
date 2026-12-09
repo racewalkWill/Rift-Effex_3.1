@@ -129,9 +129,16 @@ class PGLFilterAttributeAffine: PGLFilterAttribute {
     override func incrementValueDelta() {
         // animation time range 0.0 to 1.0
 
-            setRotation(radians: attributeValueDelta! )
-            postUIChange(attribute: self)
+        incrementValueDelta(reversing: isReversingStep)
 
+    }
+
+    /// the rotate, translate and scale rows Vary this parent - reversing is
+    /// the row's pause jog dial step backward
+    func incrementValueDelta(reversing: Bool) {
+            let stepSign: Float = reversing ? -1.0 : 1.0
+            setRotation(radians: stepSign * attributeValueDelta! )
+            postUIChange(attribute: self)
     }
 
    override func varyTimerAttribute() -> PGLFilterAttribute? {

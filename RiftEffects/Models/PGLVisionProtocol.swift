@@ -35,6 +35,8 @@ protocol PGLDetection {
     var inputTime: Double { get set }
     init (ciFilter: CIFilter?)
     func increment()
+    /// the pause jog dial step backward - back to the prior feature
+    func decrement()
     func setInput(image: CIImage?, source: String?)
     func setOutputAttributes(wrapperFilter: PGLDissolveWrapperFilter)
     func featureImagePair() ->(inputFeature: CIImage, targetFeature: CIImage)

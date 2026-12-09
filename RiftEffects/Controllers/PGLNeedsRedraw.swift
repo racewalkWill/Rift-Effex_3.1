@@ -32,6 +32,146 @@ enum PGLAnimationState {
     case paused
 }
 
+/// direction of one animation step - the filter addFilterStepTime() and
+/// attribute addAnimationStepTime(direction:) move forward, backward or hold
+enum PGLStepDirection: Int {
+    case backward = -1
+    case hold = 0
+    case forward = 1
+}
+
+/// Answers the direction of the animation steps.
+/// Running - every evaluation steps forward (the behavior before the pause jog dial).
+/// Paused - nothing steps; a parm edit still redraws the image at the held animation position.
+/// Jog - the pause jog dial is turned; steps forward or backward at the dial rate.
+/// A jog step only happens inside a Renderer frame (beginFrame ... endFrame) so other
+/// evaluations of the stack (thumbnails, black output checks) do not move the animation.
+@MainActor
+final class PGLAnimationClock {
+    static let shared = PGLAnimationClock()
+
+    enum Mode: Equatable {
+        case running
+        case paused
+        /// rate -1.0...1.0 from the jog dial, zero is paused
+        case jog(rate: Double)
+    }
+
+    var mode = Mode.running {
+        didSet {
+            if case .jog = mode {
+                if case .jog = oldValue { return }
+                // a new turn of the dial - the first step is on the next frame
+                stepAccumulator = 1.0
+                lastFrameTime = 0.0
+                return
+            }
+            stepAccumulator = 0.0
+            jogFrameDirection = .hold
+            pendingSingleStep = nil
+        }
+    }
+
+    /// slowest jog rate is one step every 0.5 seconds
+    static let minStepsPerSecond = 2.0
+    /// fastest jog rate is the normal running speed - one step per 60 fps frame
+    static let maxStepsPerSecond = 60.0
+    /// dial positions closer to center than this are paused
+    static let jogDeadZone = 0.06
+
+    private var jogFrameDirection = PGLStepDirection.hold
+    /// one step while paused - the jog dial VoiceOver increment/decrement
+    private var pendingSingleStep: PGLStepDirection?
+    /// true while the Renderer draws a frame - value changes from the render itself
+    /// (animation steps, image updates, parm mapping) do not ask for another frame
+    var isRenderingFrame = false
+    /// counts the jog steps - the jog wheel ticks a haptic on each slow step
+    private(set) var jogStepCount = 0
+    private var stepAccumulator = 0.0
+    private var lastFrameTime: CFTimeInterval = 0.0
+
+    /// the direction for any addFilterStepTime() now
+    var stepDirection: PGLStepDirection {
+        switch mode {
+            case .running:
+                return .forward
+            case .paused, .jog:
+                return jogFrameDirection
+                    // .hold except in a frame with a jog or single step
+        }
+    }
+
+    var isRunning: Bool {
+        return mode == .running
+    }
+
+    /// steps per second for a jog dial rate - exponential so small turns are slow
+    /// 0.06 (just off center) is about 2 steps a second, 1.0 is the normal 60 a second
+    static func stepsPerSecond(rate: Double) -> Double {
+        let magnitude = min(abs(rate), 1.0)
+        if magnitude < jogDeadZone { return 0.0 }
+        let fraction = (magnitude - jogDeadZone) / (1.0 - jogDeadZone)
+        return minStepsPerSecond * pow(maxStepsPerSecond / minStepsPerSecond, fraction)
+    }
+
+    /// Renderer calls at the start of draw(in:).
+    /// Answers true if this frame moves the animation (running, or a jog step is due).
+    func beginFrame(now: CFTimeInterval) -> Bool {
+        let elapsed = lastFrameTime > 0 ? min(now - lastFrameTime, 0.25) : 0.0
+            // a long gap (app in background, view hidden) is not a burst of jog steps
+        lastFrameTime = now
+        switch mode {
+            case .running:
+                return true
+            case .paused:
+                if let singleStep = pendingSingleStep {
+                    pendingSingleStep = nil
+                    jogFrameDirection = singleStep
+                    return true
+                }
+                return false
+            case .jog(let rate):
+                let stepsPerSecond = PGLAnimationClock.stepsPerSecond(rate: rate)
+                if stepsPerSecond <= 0.0 {
+                    stepAccumulator = 0.0
+                    jogFrameDirection = .hold
+                    return false
+                }
+                stepAccumulator += stepsPerSecond * elapsed
+                if stepAccumulator < 1.0 {
+                    jogFrameDirection = .hold
+                    return false
+                }
+                stepAccumulator = min(stepAccumulator - 1.0, 1.0)
+                    // at most one step per frame - the fastest jog is the normal speed
+                jogFrameDirection = rate < 0 ? .backward : .forward
+                jogStepCount += 1
+                return true
+        }
+    }
+
+    /// paused - the next frame takes one step in direction
+    func requestSingleStep(_ direction: PGLStepDirection) {
+        guard mode == .paused, direction != .hold
+            else { return }
+        pendingSingleStep = direction
+    }
+
+    /// Renderer calls after the frame is drawn - evaluations outside a frame hold
+    func endFrame() {
+        jogFrameDirection = .hold
+        isRenderingFrame = false
+    }
+
+    /// a filter value changed. When paused the Renderer does not draw -
+    /// ask for one frame so the edit shows at the held animation position.
+    /// Running draws every frame so nothing is needed.
+    func valueChanged() {
+        if isRunning || isRenderingFrame { return }
+        NotificationCenter.default.post(name: PGLRedrawFilterChange, object: nil, userInfo: ["filterHasChanged" : true as AnyObject])
+    }
+}
+
 @MainActor
 class PGLRedraw {
     // answers true  redrawNow() if mtkView should draw
@@ -41,7 +181,12 @@ class PGLRedraw {
     var transitionFilterExists = false
     var varyTimerIsRunning = false
     var filterChanged = false
-    var pauseAnimation = false
+    var pauseAnimation = false {
+        didSet {
+            // the animation clock answers the step direction for the filters
+            PGLAnimationClock.shared.mode = pauseAnimation ? .paused : .running
+        }
+    }
     var oldAnimationState = PGLAnimationState.none
     var appStackVideoMgr: PGLVideoMgr?
     var isFullScreen = false
@@ -221,6 +366,12 @@ class PGLRedraw {
 
     func shouldPauseAnimation() -> Bool {
        return pauseAnimation
+    }
+
+    /// a frame should draw while paused - a parm edit or a view appearing
+    /// shows the image at the held animation position
+    func pausedFrameNeeded() -> Bool {
+        return filterChanged || viewWillAppear
     }
 
 

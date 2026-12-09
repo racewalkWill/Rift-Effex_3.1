@@ -39,6 +39,8 @@ class PGLParmImageController: PGLTwoColumnSplitController {
         }
 
         loadViewColumns(controller: containerParmController!, imageViewer: containerImageController! )
+        installAnimationToggle(makeAnimationToggleItem())
+            // no play/pause item in the storyboard for the parm container
 
         // notice Missing filterImageController calls to
         //   setMoreBtnMenu()
@@ -47,6 +49,11 @@ class PGLParmImageController: PGLTwoColumnSplitController {
 
     }
     
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshAnimationToggle()
+    }
 
     override func viewDidDisappear(_ animated: Bool) {
         // Tear down only on an actual pop/dismiss — see the matching guard in

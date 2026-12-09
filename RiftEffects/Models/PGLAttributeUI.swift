@@ -36,7 +36,7 @@ class PGLRotateAffineUI: PGLFilterAttributeNumber {
     }
 
     override func incrementValueDelta()  {
-         affineParent?.incrementValueDelta()
+         affineParent?.incrementValueDelta(reversing: isReversingStep)
               postUIChange(attribute: self)
 
     }
@@ -147,7 +147,7 @@ class PGLTranslateAffineUI: PGLFilterAttributeVector {
     }
 
     override func incrementValueDelta() {
-        affineParent?.incrementValueDelta()
+        affineParent?.incrementValueDelta(reversing: isReversingStep)
               postUIChange(attribute: self)
 
     }
@@ -283,7 +283,7 @@ class PGLScaleAffineUI: PGLFilterAttributeNumber {
     }
 
     override func incrementValueDelta()  {
-         affineParent?.incrementValueDelta()
+         affineParent?.incrementValueDelta(reversing: isReversingStep)
               postUIChange(attribute: self)
 
     }

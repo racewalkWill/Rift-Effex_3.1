@@ -740,6 +740,8 @@ required init?(filter: String, position: PGLFilterCategoryIndex) {
      func postImageChange() {
 //        let outputImageUpdate = Notification(name:PGLOutputImageChange)
 //        NotificationCenter.default.post(outputImageUpdate)
+        PGLAnimationClock.shared.valueChanged()
+            // paused - a parm edit draws a frame to show the change
     }
 
     // MARK: UIImage Store/Read
@@ -1055,7 +1057,8 @@ required init?(filter: String, position: PGLFilterCategoryIndex) {
     func animate(attributeTarget: PGLFilterAttribute) {
         // put the attribute into receiver array for addStepTime and increment messages
 //         fatalError("animate(attributeTarget: is replaced by stop start methods")
-        if hasAnimation {
+        if attributeTarget.hasAnimation() {
+            // toggles this attribute only - other varying attributes of the filter keep running
             stopAnimation(attributeTarget: attributeTarget)
         }
         else {
@@ -1091,8 +1094,13 @@ required init?(filter: String, position: PGLFilterCategoryIndex) {
         // use PGLTransitionFilter for imageList image increment .
         
 //        wrapper?.addStepTime() // usually nil so not sent
-        
-        if hasAnimation {
+
+        let direction = PGLAnimationClock.shared.stepDirection
+            // .hold when paused - the animation stays at this frame
+        if hasAnimation && direction == .backward {
+            reverseFilterStepTime()
+        }
+        else if hasAnimation && direction == .forward {
             if (stepTime > 1.0) || (stepTime < -1.0) {
                 dt = dt * -1
                     // maybe just set to -1.0 or 1.0.. multiply may be slightly over the 1 value.
@@ -1114,12 +1122,40 @@ required init?(filter: String, position: PGLFilterCategoryIndex) {
                 aDetector.setInputTime(time: Double(inputTime)) 
             }
             for parm in animationAttributes {
-                parm.addAnimationStepTime()
+                parm.addAnimationStepTime(direction: .forward)
                 }
         }
         updateImageVideoFrames()
 
 
+    }
+
+    /// the pause jog dial step backward - the inverse of the forward step in addFilterStepTime()
+    func reverseFilterStepTime() {
+        let priorStepTime = stepTime - dt
+        if (priorStepTime > 1.0) || (priorStepTime < -1.0) {
+            // the forward step flipped dt and moved the detectors to the next feature
+            dt = dt * -1
+            for aDetector in detectors {
+                aDetector.decrement()  // back to the prior feature
+            }
+        }
+        stepTime = priorStepTime
+        for aDetector in detectors {
+            aDetector.setInputTime(time: Double(stepTime))
+        }
+        for parm in animationAttributes {
+            parm.addAnimationStepTime(direction: .backward)
+        }
+    }
+
+    // MARK: Step backward
+    /// true if this filter animation can not step backward with the pause jog dial.
+    /// The jog dial disables its backward half when an animating filter answers true.
+    /// Subclasses with their own frame timing (Ken Burns, Sequenced Filters) override.
+    func blocksStepBackward() -> Bool {
+        return wrapper != nil
+            // the PGLDissolveWrapperFilter dissolve only steps forward
     }
 
     func setTimerDt(lengthSeconds: Float) {

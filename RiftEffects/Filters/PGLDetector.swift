@@ -91,14 +91,22 @@ class PGLDetector: PGLDetection {
         nextFeature(to: Direction.forward)
 
       }
-    
+
+    func decrement() {
+        nextFeature(to: Direction.back)
+    }
+
     func nextFeature(to: Direction) {
         // 12/2/19 should have a dissolve on incremnent for smooth change to next feature
         // moves upward to features.count. then returns to start at zero
         Logger(subsystem: LogSubsystem, category: LogCategory).debug("PGLDetector nextFeature start currentFeatureIndex = \(self.currentFeatureIndex) features.count = \(self.features.count)")
         currentFeatureIndex += to.rawValue
-        if (currentFeatureIndex >= features.count) || (currentFeatureIndex < 0) {
+        if (currentFeatureIndex >= features.count) {
             currentFeatureIndex = 0
+        }
+        else if (currentFeatureIndex < 0) {
+            // stepping back past the first feature wraps to the last
+            currentFeatureIndex = max(features.count - 1, 0)
         }
         Logger(subsystem: LogSubsystem, category: LogCategory).debug("PGLDetector nextFeature end currentFeatureIndex = \(self.currentFeatureIndex) features.count = \(self.features.count)")
 //        setFeaturePoint()

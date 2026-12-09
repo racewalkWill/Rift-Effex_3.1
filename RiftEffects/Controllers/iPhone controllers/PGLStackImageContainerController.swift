@@ -108,6 +108,8 @@ class PGLStackImageContainerController: PGLTwoColumnSplitController, @MainActor 
                 self?.navigationController?.setNeedsStatusBarAppearanceUpdate()
             }
         }
+        publishers.append(cancellable!)
+            // keep the subscription - reassigning cancellable below cancelled it
 
         cancellable = myCenter.publisher(for: PGLStackChange)
             .sink() { [weak self]

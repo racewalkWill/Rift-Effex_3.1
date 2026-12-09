@@ -231,6 +231,9 @@ class PGLDissolveWrapperFilter: PGLFeatureTransitionFilter {
             // does not go below zero
 
     //       NSLog("PGLTransitionFilter #addStepTime ")
+            if PGLAnimationClock.shared.stepDirection != .forward {
+                return  // paused - the wrapper dissolve does not step backward
+            }
 
             if (transitionFilterStepTime >= 1.0)   {
                 transitionFilterStepTime = 1.0 // make it go down

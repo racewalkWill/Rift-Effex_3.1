@@ -401,15 +401,17 @@ class Renderer: NSObject, MTKViewDelegate {
         if !needsRedraw.redrawNow() {
             return
         }
-        if needsRedraw.shouldPauseAnimation() {
-            if !needsRedraw.filterChanged {
-                return  // skip drawing again
-            }  // else go ahead to the drawBasic
+        let animationClock = PGLAnimationClock.shared
+        let animationSteps = animationClock.beginFrame(now: CACurrentMediaTime())
+            // paused - no steps; jog dial - true on the frames with a jog step
+        if !animationSteps && !needsRedraw.pausedFrameNeeded() {
+            return  // skip drawing again
+        }   // else draw - a paused parm edit draws at the held animation position
 
-        }
-
+        animationClock.isRenderingFrame = true
         drawBasicCentered(in: view)
             // get this frame drawn
+        animationClock.endFrame()
 
         if needsRedraw.filterChanged {
 //            needsRedraw.viewWillAppear = true

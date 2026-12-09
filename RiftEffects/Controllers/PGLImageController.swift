@@ -156,6 +156,9 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
 
     @IBOutlet weak var toggleAnimationPauseBtyn: UIBarButtonItem!
 
+    /// shown across the top of the image while paused - steps the animation forward/back
+    var jogWheel: PGLJogWheel?
+
     @IBAction func toggleAnimationPause(_ sender: UIBarButtonItem) {
         let updateNotification = Notification(name:PGLPauseAnimation)
         NotificationCenter.default.post(name: updateNotification.name, object: nil, userInfo: nil )
@@ -685,6 +688,7 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         repositionPointControls()
+        positionJogWheel()
     }
 
     /// Move each point marker to its parm's position in the current view size.
@@ -812,16 +816,17 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
                 barButtonItem.isHidden = true
             case  .paused:
                 barButtonItem.isHidden = false
-                guard let playPause = UIImage(systemName: "play.circle.fill")
-                else { return  }
-                barButtonItem.setSymbolImage(playPause, contentTransition: .replace)
+                if let playPause = UIImage(systemName: "play.circle.fill") {
+                    barButtonItem.setSymbolImage(playPause, contentTransition: .replace)
+                }
 
             case .running:
                 barButtonItem.isHidden = false
-                guard let playPause = UIImage(systemName: "pause.circle.fill")
-                else { return  }
-                barButtonItem.setSymbolImage(playPause, contentTransition: .replace)
+                if let playPause = UIImage(systemName: "pause.circle.fill") {
+                    barButtonItem.setSymbolImage(playPause, contentTransition: .replace)
+                }
         }
+        updateJogWheel(animationState)
             //         NSLog(#function + " on \(barButtonItem)")
             //         NSLog(#function + " now isHidden:\(barButtonItem.isHidden)")
     }
@@ -829,6 +834,64 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
     func setAnimationToggleBtn(barButtonItem: UIBarButtonItem) {
         let animationState = appStack.animationState()
         setAnimation(animationState, barButtonItem)
+    }
+
+    // MARK: Pause jog wheel
+
+    /// paused - show the jog wheel across the top of the image
+    func updateJogWheel(_ animationState: PGLAnimationState) {
+        guard animationState == .paused else {
+            jogWheel?.isHidden = true
+            if case .jog = PGLAnimationClock.shared.mode {
+                PGLAnimationClock.shared.mode = .paused
+            }
+            return
+        }
+        let wheel = jogWheel ?? makeJogWheel()
+        wheel.refreshBackwardEnabled()
+        wheel.isHidden = false
+        view.bringSubviewToFront(wheel)
+        positionJogWheel()
+    }
+
+    private func makeJogWheel() -> PGLJogWheel {
+        let wheel = PGLJogWheel(frame: CGRect(x: 0, y: 0, width: PGLJogWheel.minWidth, height: PGLJogWheel.wheelHeight))
+        wheel.canStepBackward = { [weak self] in
+            self?.appStack.canStepBackward() ?? false
+        }
+        wheel.singleStep = { direction in
+            PGLAnimationClock.shared.requestSingleStep(direction)
+        }
+        wheel.addTarget(self, action: #selector(jogWheelChanged(_:)), for: .valueChanged)
+        view.addSubview(wheel)
+        jogWheel = wheel
+        return wheel
+    }
+
+    @objc func jogWheelChanged(_ sender: PGLJogWheel) {
+        let animationClock = PGLAnimationClock.shared
+        if animationClock.isRunning {
+            return  // play was tapped during the drag
+        }
+        if sender.rate == 0.0 {
+            animationClock.mode = .paused  // released - spring back to the hold
+        } else {
+            animationClock.mode = .jog(rate: sender.rate)
+        }
+    }
+
+    /// 2/3 of the image width, centered just below the top safe area
+    func positionJogWheel() {
+        guard let wheel = jogWheel, !wheel.isHidden
+            else { return }
+        let usableWidth = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        let wheelWidth = min(max(usableWidth * 2.0 / 3.0, PGLJogWheel.minWidth),
+                             min(PGLJogWheel.maxWidth, usableWidth - 16.0))
+        let centerX = view.safeAreaInsets.left + usableWidth / 2
+        wheel.frame = CGRect(x: centerX - wheelWidth / 2,
+                             y: view.safeAreaInsets.top + 8.0,
+                             width: wheelWidth,
+                             height: PGLJogWheel.wheelHeight)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -2002,6 +2065,16 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
 
 extension PGLImageController: UIGestureRecognizerDelegate {
 
+    /// the point parm pan moves the selected marker to the finger anywhere in the view -
+    /// a drag on the jog wheel must not move the marker
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if let wheel = jogWheel, !wheel.isHidden,
+           let touchedView = touch.view, touchedView.isDescendant(of: wheel) {
+            return false
+        }
+        return true
+    }
+
     // MARK: Sliders
 
 
@@ -2067,6 +2140,8 @@ extension PGLImageController: UIGestureRecognizerDelegate {
             panner = UIPanGestureRecognizer(target: self, action: #selector(PGLImageController.panAction(_:)))
             if panner != nil {
                 NSLog("PGLImageController #setGestureRecogniziers")
+                panner!.delegate = self
+                    // ignores touches on the jog wheel - see gestureRecognizer(_:shouldReceive:)
                 view.addGestureRecognizer(panner!)
                 panner!.isEnabled = false
             }
@@ -2134,6 +2209,8 @@ extension PGLImageController: UIGestureRecognizerDelegate {
 
             let newVector = parm.mapPoint2Vector(point: endingPoint, viewSize: view.bounds.size)
             parm.set(newVector)
+            (parm as? PGLFilterAttributeVector)?.rebaseVary()
+                // a varying point continues from where it was dragged
 //        NSLog("PGLImageController #panEnded endingPoint = \(endingPoint)")
 //        NSLog("PGLImageController #panEnded newVector = \(newVector)")
 

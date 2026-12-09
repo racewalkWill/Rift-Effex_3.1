@@ -627,6 +627,36 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
         return answerImage
     }
 
+    /// the pause jog dial step backward - the inverse of increment().
+    /// Moves back 1 (each) or 2 (odd/even), wrapping to the last position of the same
+    /// odd/even kind
+    func decrement() -> CIImage? {
+        if hasImageStack() { return inputStack?.stackOutputImage(false)}
+        if isEmpty() {return nil } // guard
+        let imageCount = maxAssetsOrImagesCount()
+        if imageCount == 1 { return first() } // guard - nothing to decrement
+
+        if nextType == NextElement.each {
+            position = position - 1 }
+        else { position = position - 2 } // skip by 2
+
+        if position < 0 {
+            // wrap to the end
+            let lastIndex = imageCount - 1
+            switch nextType {
+                case  NextElement.each :
+                    position = lastIndex
+
+                case  NextElement.odd :
+                    position = lastIndex.isMultiple(of: 2) ? lastIndex - 1 : lastIndex
+
+                case NextElement.even :
+                    position = lastIndex.isMultiple(of: 2) ? lastIndex : lastIndex - 1
+            }
+        }
+        return image(atIndex: position)
+    }
+
 
 /// answer true if imageCache is reset
 /// answers false if the there is nothing to cache i.e. demo images

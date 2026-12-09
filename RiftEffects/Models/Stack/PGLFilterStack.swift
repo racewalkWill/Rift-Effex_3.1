@@ -193,6 +193,34 @@ class PGLFilterStack: Equatable, Hashable  {
         }
     }
 
+    // MARK: Step backward
+    /// true if an animating filter of this stack or its child stacks can not step
+    /// backward - the pause jog dial disables its backward half
+    func blocksStepBackward() -> Bool {
+        var visitedStacks = Set<ObjectIdentifier>()
+        return blocksStepBackward(visited: &visitedStacks)
+    }
+
+    fileprivate func blocksStepBackward(visited: inout Set<ObjectIdentifier>) -> Bool {
+        guard visited.insert(ObjectIdentifier(self)).inserted
+        else { return false }  // child stacks are shared - do not walk one twice
+
+        for aFilter in activeFilters {
+            if aFilter.blocksStepBackward() {
+                return true
+            }
+            for anAttribute in aFilter.attributes {
+                if anAttribute.inputStack?.blocksStepBackward(visited: &visited) ?? false {
+                    return true
+                }
+                if anAttribute.inputCollection?.inputStack?.blocksStepBackward(visited: &visited) ?? false {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     // MARK: Filter access/move
     func hasAnimationFilter() -> Bool {
       return  activeFilters.contains { (aFilter: PGLSourceFilter) -> Bool in

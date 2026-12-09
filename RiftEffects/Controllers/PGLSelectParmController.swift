@@ -1166,6 +1166,7 @@ class PGLSelectParmController: PGLCommonController,
                         else {
                             Logger(subsystem: LogSubsystem, category: LogCategory).info( "PGLSelectParmController #trailingSwipe completion starts performAction")
                                 cellDataAttribute.performAction(self)  // run the command
+                                self.resumePausedAnimation()
 
                         }
                         self.imageController?.hideSliders()
@@ -1548,7 +1549,16 @@ class PGLSelectParmController: PGLCommonController,
     }
 
 
-     func updateAfterImagePick(_ targetAttribute: PGLFilterAttribute) {
+     /// a new Vary asks to see the motion - a paused animation runs again.
+    /// The iPhone filter screen has no visible play button to resume it.
+    func resumePausedAnimation() {
+        if appStack.animationState() == .paused {
+            NotificationCenter.default.post(name: PGLPauseAnimation, object: nil, userInfo: nil)
+                // toggles the pause off - the jog wheel hides with the .running state
+        }
+    }
+
+    func updateAfterImagePick(_ targetAttribute: PGLFilterAttribute) {
         if let cellPath = targetAttribute.uiIndexPath {
             self.parmsTableView.reloadRows(at: [cellPath], with: .automatic) }
             // gets the parm cell icon updated for an input image

@@ -62,10 +62,16 @@ class PGLFilterImageContainerController: PGLTwoColumnSplitController {
 
 //         let myCenter =  NotificationCenter.default
 
-            ///FilterImageContainer does not have any changes to make for animation state changes
-//        cancellable = myCenter.publisher(for: PGLAnimationStateChanged)
+        if let toggleAnimationPauseBtn {
+            // the storyboard item is hidden until an animation exists
+            installAnimationToggle(toggleAnimationPauseBtn)
+        }
 
+    }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshAnimationToggle()
     }
 
     override func viewIsAppearing(_ animated: Bool) {

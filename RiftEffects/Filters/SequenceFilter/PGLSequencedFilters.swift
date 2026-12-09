@@ -188,6 +188,9 @@ class PGLSequencedFilters: PGLSourceFilter {
         // see also  PGLSequenceStack#setInputToStack() for alternation of target/input
         
 
+        if PGLAnimationClock.shared.stepDirection != .forward {
+            return  // paused - the sequence does not step backward, see blocksStepBackward()
+        }
         guard let theSequenceStack = filterSequence()
             else { return }
         if  theSequenceStack.isEmptyStack()
@@ -242,6 +245,11 @@ class PGLSequencedFilters: PGLSourceFilter {
 
 
 
+    }
+
+    /// the pause frame count and the sequence stack filter order only move forward
+    override func blocksStepBackward() -> Bool {
+        return !(filterSequence()?.isEmptyStack() ?? true)
     }
 
 //MARK: set Fade Time, Display Time

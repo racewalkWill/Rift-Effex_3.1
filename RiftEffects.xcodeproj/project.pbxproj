@@ -131,6 +131,8 @@
 		A3B85E8E307176DC00815965 /* PGLCloudImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3B85E8D307176DC00815965 /* PGLCloudImportTests.swift */; };
 		A3BB63AD2F21915B001ADFE1 /* EstimatedRunTime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BB63AC2F21915B001ADFE1 /* EstimatedRunTime.swift */; };
 		A3BB9E092B73ED4D0041F914 /* AVAssetExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BB9E082B73ED4D0041F914 /* AVAssetExtension.swift */; };
+		A3BF479F30C9E5840011DB29 /* PGLAnimationStepTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BF479E30C9E5840011DB29 /* PGLAnimationStepTests.swift */; };
+		A3BF47A130C9EF950011DB29 /* PGLJogWheel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BF47A030C9EF950011DB29 /* PGLJogWheel.swift */; };
 		A3BF503224D3299100CD5114 /* SurrealityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BF503124D3299100CD5114 /* SurrealityUITests.swift */; };
 		A3BF50DB24D32A3400CD5114 /* PGL-CDFilterStack.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BF504B24D32A3400CD5114 /* PGL-CDFilterStack.swift */; };
 		A3BF50DC24D32A3400CD5114 /* PGLBumpBlend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3BF504C24D32A3400CD5114 /* PGLBumpBlend.swift */; };
@@ -380,6 +382,8 @@
 		A3BB63AC2F21915B001ADFE1 /* EstimatedRunTime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EstimatedRunTime.swift; sourceTree = "<group>"; };
 		A3BB9E082B73ED4D0041F914 /* AVAssetExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AVAssetExtension.swift; sourceTree = "<group>"; };
 		A3BDD3CC290D95D000842B51 /* RiftEffects 2.2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "RiftEffects 2.2.xcdatamodel"; sourceTree = "<group>"; };
+		A3BF479E30C9E5840011DB29 /* PGLAnimationStepTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLAnimationStepTests.swift; sourceTree = "<group>"; };
+		A3BF47A030C9EF950011DB29 /* PGLJogWheel.swift */ = {isa = PBXFileReference; path = PGLJogWheel.swift; sourceTree = "<group>"; };
 		A3BF500924D3298F00CD5114 /* RiftEffects.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RiftEffects.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3BF502224D3299100CD5114 /* RiftEffectsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RiftEffectsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3BF502824D3299100CD5114 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -697,6 +701,7 @@
 				A3AEF08D30A0F233006CA7E5 /* PGLInMemoryStore.swift */,
 				A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */,
 				A332E23230C0AA3D006C4E93 /* PGLMissingPhotoTests.swift */,
+				A3BF479E30C9E5840011DB29 /* PGLAnimationStepTests.swift */,
 			);
 			path = RiftEffectsTests;
 			sourceTree = "<group>";
@@ -818,6 +823,7 @@
 				A303930E27AADED800E2A3D4 /* PGLCompactPresentationController.swift */,
 				A325406E302E6A54005B55F4 /* PGLSaveStackSheet.swift */,
 				A3BFD9993099527300B5FAD1 /* PGLLinkPickerSheet.swift */,
+				A3BF47A030C9EF950011DB29 /* PGLJogWheel.swift */,
 			);
 			path = Controllers;
 			sourceTree = "<group>";
@@ -1147,6 +1153,7 @@
 				A3728BBD2BB4DEAE0019761A /* PGLGradientVectorAttribute.swift in Sources */,
 				A3DC3DE227B17EF500E4C111 /* PGLCompactImageController.swift in Sources */,
 				A3562D7D2F4669DC001833C3 /* PGLPanZoomFilter.swift in Sources */,
+				A3BF47A130C9EF950011DB29 /* PGLJogWheel.swift in Sources */,
 				A3CBB6282E637BDD00CB15D5 /* CDImageList+CoreDataProperties.swift in Sources */,
 				A3BF513124D32A3400CD5114 /* Renderer.swift in Sources */,
 				A3BF511424D32A3400CD5114 /* CIFilterExtensions.swift in Sources */,
@@ -1259,6 +1266,7 @@
 		A3BF501E24D3299100CD5114 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
+				A3BF479F30C9E5840011DB29 /* PGLAnimationStepTests.swift in Sources */,
 				A3C5A652304238D500FAFBC4 /* PGLCanvasSpaceTests.swift in Sources */,
 				A3DC6E592DBBF23A00E32FAA /* PGLFilterDescriptorTests.swift in Sources */,
 				A3DC6E5B2DBC02AF00E32FAA /* PGLCategorySurvey.swift in Sources */,

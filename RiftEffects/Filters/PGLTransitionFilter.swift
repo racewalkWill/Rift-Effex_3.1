@@ -58,8 +58,17 @@ class PGLTransitionFilter: PGLRectangleFilter {
         // see https://developer.apple.com/documentation/coreimage/customizing_image_transitions
 
 //       NSLog("PGLTransitionFilter #addFilterStepTime ")
+        switch PGLAnimationClock.shared.stepDirection {
+            case .hold:
+                return  // paused - the transition stays at this inputTime and images
+            case .backward:
+                reverseFilterStepTime()
+                return
+            case .forward:
+                break
+        }
         for parm in animationAttributes {
-            parm.addAnimationStepTime()
+            parm.addAnimationStepTime(direction: .forward)
             }
 
         var nextAttribute: PGLFilterAttribute?
@@ -101,6 +110,36 @@ class PGLTransitionFilter: PGLRectangleFilter {
         /// call super for other vary attributes
         updateImageVideoFrames()
 
+    }
+
+    /// the pause jog dial step backward - the inverse of the forward addFilterStepTime().
+    /// The forward step bounces at 1.0 (incrementing the input image) and at 0.0
+    /// (incrementing the target image). Undoing a bounce decrements the same image list.
+    /// A random dt is not restored - the backward step keeps the current rate.
+    override func reverseFilterStepTime() {
+        for parm in animationAttributes {
+            parm.addAnimationStepTime(direction: .backward)
+        }
+        let boundsTolerance = 1.0e-9
+        let priorStepTime = transitionFilterStepTime - dt
+        if priorStepTime >= (1.0 - boundsTolerance) {
+            // the forward step bounced at 1.0 - it was moving up
+            transitionFilterStepTime = 1.0
+            dt = abs(dt)
+            getInputImageAttribute()?.decrement()
+        }
+        else if priorStepTime <= boundsTolerance {
+            // the forward step bounced at 0.0 - it was moving down
+            transitionFilterStepTime = 0.0
+            dt = -abs(dt)
+            attribute(nameKey: kCIInputTargetImageKey)?.decrement()
+        }
+        else {
+            transitionFilterStepTime = priorStepTime
+        }
+        let inputTime = simd_smoothstep(0, 1, transitionFilterStepTime)
+        localFilter.setValue(inputTime, forKey: kCIInputTimeKey)
+        updateImageVideoFrames()
     }
     func setRandomTimerDt() {
         // allowed range is 0.2 to 10 sec Positive number
