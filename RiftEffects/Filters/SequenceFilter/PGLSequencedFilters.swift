@@ -31,7 +31,6 @@ class PGLSequencedFilters: PGLSourceFilter {
 //        Logger(subsystem: LogSubsystem, category: LogCategory).info("\( String(describing: self) + " dissolveDT set to \(dissolveDT)" )")
 //    }}
 
-    var frameCount = 0
     var pauseForFramesCount = 180 { didSet {
             // initial 3 secs * 60 fps
         Logger(subsystem: LogSubsystem, category: LogCategory).info("\( String(describing: self) + " pauseForFramesCount set to \(self.pauseForFramesCount)" )")
@@ -59,11 +58,9 @@ class PGLSequencedFilters: PGLSourceFilter {
             Logger(subsystem: LogSubsystem, category: LogNavigation).info( "PGLSequencedFilters  notificationBlock PGLStartSequenceDissolve")
             if let userDataDict = myUpdate.userInfo {
                 if let theDissolveStack = userDataDict["dissolveStack"] as? PGLSequenceStack {
-                    if (theDissolveStack === sequenceStack) && ( frameCount < pauseForFramesCount ) {
-                            // dissolve is not currently running
-                        frameCount = pauseForFramesCount + 1
-                            // triggers start to the next dissolve
-                            // in the #addFilterStepTime()
+                    if theDissolveStack === sequenceStack {
+                        startDissolveNow()
+                            // a holding sequence starts the dissolve to the added filter
                     }
                 }
             }
@@ -180,86 +177,206 @@ class PGLSequencedFilters: PGLSourceFilter {
         return sequenceStack
     }
 
-    ///  adds stepTime for the vary..
-    ///   does not use the transitionFilterStepTime var in the PGLTransitionFilter
-    override func addFilterStepTime() {
-        // in this overridden method
-        // just advance the SequenceStack on the hidden dissolve parm
-        // see also  PGLSequenceStack#setInputToStack() for alternation of target/input
-        
+    // MARK: Sequence timeline
+    // The sequence runs on one frame number, seqFrame, that steps forward or backward.
+    // Each cycle holds the shown filter pauseForFramesCount frames then dissolves for
+    // dissolveFrames(). A filter change ends each cycle - even changes hide the dissolve
+    // .input, odd changes the .target. Going forward a change is
+    // PGLSequenceStack #increment(hidden:); going backward restores the snapshot taken
+    // before it.
 
-        if PGLAnimationClock.shared.stepDirection != .forward {
-            return  // paused - the sequence does not step backward, see blocksStepBackward()
-        }
-        guard let theSequenceStack = filterSequence()
-            else { return }
-        if  theSequenceStack.isEmptyStack()
-                // removed the (theSequenceStack.isSingleFilterStack() ||
-                // the parms need to increment even for a single filter
-            {
-            return
-        }
-        frameCount += 1
-            //incremented on every outputImage draw
-
-//        if frameCount == pauseForFramesCount {
-//            Logger(subsystem: LogSubsystem, category: LogCategory).info(" PGLSequencedFilters #addFilterStepTime STARTS dissolve " )
-//        }
-
-        if frameCount >= pauseForFramesCount {
-
-            // dissolve is now running
-            stepTime += dissolveDT
-                //incremented on every outputImage draw
-            let inputTime = simd_smoothstep(0, 1, stepTime)
-            dissolve.setDissolveTime(inputTime: inputTime)
-
-            if (stepTime >= 1.0)   {
-                stepTime = 1.0 // bring it back in range
-
-                    // when current filter is odd
-                    // and dissolve = one then the currentTarget is nextFilter
-                theSequenceStack.increment(hidden: .input )
-                dissolveDT = dissolveDT * -1 // past end so toggle
-                frameCount = 0
-                    // stops the dissolve timer
-//                    Logger(subsystem: LogSubsystem, category: LogCategory).info(" PGLSequencedFilters #addFilterStepTime STOPS dissolve")
-
-            }
-            else if (stepTime <= 0.0) {
-                stepTime = 0.0 // bring it back in range
-                theSequenceStack.increment(hidden: .target )
-                dissolveDT = dissolveDT * -1 // past end so toggle
-                frameCount = 0
-                    // stops the dissolve timer
-//                        Logger(subsystem: LogSubsystem, category: LogCategory).info(" PGLSequencedFilters #addFilterStepTime STOPS dissolve")
-
-                // filters get their own increment during outputBasic
-
-                // see also  PGLSequenceStack#setInputToStack()
-            }
-        }
-
-
-
-
-
-
+    /// the stack state before one filter change - restored stepping backward
+    struct SequenceStepSnapshot {
+        let activeFilterIndex: Int
+        let offScreenFilter: OffScreen
+        let inputFilter: PGLSourceFilter?
+        let targetFilter: PGLSourceFilter?
+        /// image list positions before the change stepped them on
+        let listPositions: [(list: PGLImageList, position: Int)]
+        /// images of the filter that the change moved on screen
+        let changedFilterImages: [(filter: PGLSourceFilter, keyName: String, image: CIImage?)]
+        /// the sequence filters when the snapshot was taken - an edit makes it invalid
+        let filterIdentities: [ObjectIdentifier]
     }
 
-    /// the pause frame count and the sequence stack filter order only move forward
+    /// filter changes kept - stepping backward goes at most this many filters back
+    static let maxSequenceHistory = 10
+
+    var seqFrame = 0
+    var sequenceHistory = [SequenceStepSnapshot]()
+
+    func dissolveFrames() -> Int {
+        let dissolveStep = abs(dissolveDT)
+        guard dissolveStep > 0 else { return 1 }
+        return max(1, Int((1.0 / dissolveStep).rounded()))
+    }
+
+    func cycleFrames() -> Int {
+        return max(pauseForFramesCount, 0) + dissolveFrames()
+    }
+
+    /// filter changes up to frame - one at the end of each cycle
+    func filterChangeCount(atFrame frame: Int) -> Int {
+        return frame / cycleFrames()
+    }
+
+    /// dissolve time 0 shows the input filter, 1 the target filter
+    func dissolveTime(atFrame frame: Int) -> Double {
+        let cycle = frame / cycleFrames()
+        let cycleFrame = frame % cycleFrames()
+        let holdFrames = max(pauseForFramesCount, 0)
+        if cycleFrame < holdFrames {
+            return cycle.isMultiple(of: 2) ? 0.0 : 1.0
+        }
+        let progress = Double(cycleFrame - holdFrames) / Double(dissolveFrames())
+        return cycle.isMultiple(of: 2) ? progress : 1.0 - progress
+    }
+
+    override func addFilterStepTime() {
+        // called on every frame
+        // the frame number moves forward, backward or holds (paused)
+        stepSequence(PGLAnimationClock.shared.stepDirection)
+    }
+
+    /// the pause jog wheel step backward
+    override func reverseFilterStepTime() {
+        stepSequence(.backward)
+    }
+
+    func stepSequence(_ direction: PGLStepDirection) {
+        guard let theSequenceStack = filterSequence(), !theSequenceStack.isEmptyStack()
+            // removed the (theSequenceStack.isSingleFilterStack() ||
+            // the parms need to increment even for a single filter
+            else { return }
+        let changesBefore = filterChangeCount(atFrame: seqFrame)
+        switch direction {
+            case .hold:
+                return
+            case .forward:
+                seqFrame += 1
+                if filterChangeCount(atFrame: seqFrame) > changesBefore {
+                    performFilterChange(changeIndex: changesBefore, on: theSequenceStack)
+                }
+            case .backward:
+                if seqFrame == 0 {
+                    return  // the start of the sequence - hold here
+                }
+                if filterChangeCount(atFrame: seqFrame - 1) < changesBefore {
+                    // stepping back across a filter change - restore the state before it
+                    guard undoFilterChange(on: theSequenceStack)
+                        else { return }  // the oldest kept change or an edit - hold here
+                }
+                seqFrame -= 1
+        }
+        stepTime = dissolveTime(atFrame: seqFrame)
+        dissolve.setDissolveTime(inputTime: simd_smoothstep(0, 1, stepTime))
+    }
+
+    /// forward filter change - snapshot then move the next filter into the hidden side
+    func performFilterChange(changeIndex: Int, on theSequenceStack: PGLSequenceStack) {
+        let hidden: OffScreen = changeIndex.isMultiple(of: 2) ? .input : .target
+        sequenceHistory.append(snapshot(of: theSequenceStack))
+        if sequenceHistory.count > PGLSequencedFilters.maxSequenceHistory {
+            sequenceHistory.removeFirst()
+        }
+        theSequenceStack.increment(hidden: hidden)
+            // see also  PGLSequenceStack#setInputToStack() for alternation of target/input
+    }
+
+    func snapshot(of theSequenceStack: PGLSequenceStack) -> SequenceStepSnapshot {
+        let filters = theSequenceStack.activeFilters
+        // the filter increment(hidden:) will move on screen
+        let nextIndex = theSequenceStack.activeFilterIndex >= (filters.count - 1) ? 0 : theSequenceStack.activeFilterIndex + 1
+        var listPositions = [(list: PGLImageList, position: Int)]()
+        var changedFilterImages = [(filter: PGLSourceFilter, keyName: String, image: CIImage?)]()
+        if nextIndex < filters.count {
+            let changedFilter = filters[nextIndex]
+            for anImageParm in changedFilter.imageParms() ?? [PGLFilterAttributeImage]() {
+                guard let keyName = anImageParm.attributeName
+                    else { continue }
+                if let list = anImageParm.inputCollection {
+                    listPositions.append((list: list, position: list.position))
+                }
+                changedFilterImages.append((filter: changedFilter, keyName: keyName,
+                                            image: changedFilter.valueFor(keyName: keyName) as? CIImage))
+            }
+        }
+        return SequenceStepSnapshot(activeFilterIndex: theSequenceStack.activeFilterIndex,
+                                    offScreenFilter: theSequenceStack.offScreenFilter,
+                                    inputFilter: theSequenceStack.inputFilter,
+                                    targetFilter: theSequenceStack.targetFilter,
+                                    listPositions: listPositions,
+                                    changedFilterImages: changedFilterImages,
+                                    filterIdentities: filters.map { ObjectIdentifier($0) })
+    }
+
+    /// backward across a filter change - answers false when there is no valid snapshot
+    func undoFilterChange(on theSequenceStack: PGLSequenceStack) -> Bool {
+        guard let priorState = sequenceHistory.last
+            else { return false }
+        if priorState.filterIdentities != theSequenceStack.activeFilters.map({ ObjectIdentifier($0) }) {
+            // the sequence was edited - the snapshots point at other filters
+            sequenceHistory.removeAll()
+            return false
+        }
+        sequenceHistory.removeLast()
+        theSequenceStack.activeFilterIndex = priorState.activeFilterIndex
+        theSequenceStack.offScreenFilter = priorState.offScreenFilter
+        theSequenceStack.inputFilter = priorState.inputFilter
+        theSequenceStack.targetFilter = priorState.targetFilter
+        for aListPosition in priorState.listPositions {
+            aListPosition.list.position = aListPosition.position
+        }
+        for aFilterImage in priorState.changedFilterImages {
+            if let priorImage = aFilterImage.image {
+                aFilterImage.filter.setImageValue(newValue: priorImage, keyName: aFilterImage.keyName)
+            }
+        }
+        theSequenceStack.postFilterNameInTitleBar()
+        return true
+    }
+
+    /// a filter was added - start the dissolve to it now if the sequence is holding
+    func startDissolveNow() {
+        sequenceHistory.removeAll()  // a sequence edit - no stepping back past it
+        let cycle = seqFrame / cycleFrames()
+        let cycleFrame = seqFrame % cycleFrames()
+        if cycleFrame < pauseForFramesCount {
+            seqFrame = cycle * cycleFrames() + pauseForFramesCount
+        }
+    }
+
+    /// the display or dissolve time changed - keep the cycle and the place in it
+    func rebaseTimeline(oldPauseFrames: Int, oldDissolveFrames: Int) {
+        let oldCycleFrames = max(oldPauseFrames, 0) + max(oldDissolveFrames, 1)
+        let cycle = seqFrame / oldCycleFrames
+        let cycleFrame = seqFrame % oldCycleFrames
+        var newCycleFrame: Int
+        if cycleFrame < oldPauseFrames {
+            newCycleFrame = min(cycleFrame, max(pauseForFramesCount - 1, 0))
+        } else {
+            let progress = Double(cycleFrame - oldPauseFrames) / Double(max(oldDissolveFrames, 1))
+            newCycleFrame = max(pauseForFramesCount, 0) + Int(progress * Double(dissolveFrames()))
+        }
+        newCycleFrame = min(newCycleFrame, cycleFrames() - 1)
+        seqFrame = cycle * cycleFrames() + newCycleFrame
+    }
+
+    /// child filters that can not step backward block the sequence
     override func blocksStepBackward() -> Bool {
-        return !(filterSequence()?.isEmptyStack() ?? true)
+        return filterSequence()?.blocksStepBackward() ?? false
     }
 
 //MARK: set Fade Time, Display Time
     override func setTimerDt(lengthSeconds: Float) {
-
+        let oldPauseFrames = pauseForFramesCount
+        let oldDissolveFrames = dissolveFrames()
         // pass the timerDt to the real dissolve
         dissolveDT =  Double(lengthSeconds/60)
 //        Logger(subsystem: LogSubsystem, category: LogCategory).info("PGLSequencedFilters setTimerDt \(self.dissolveDT) ")
         // dissolveDT is the time to add for each frame
         // bigger makes it go slower
+        rebaseTimeline(oldPauseFrames: oldPauseFrames, oldDissolveFrames: oldDissolveFrames)
         setNumberValue(newValue: lengthSeconds as NSNumber, keyName: kCIinputDissolveTime)
 
 
@@ -267,7 +384,10 @@ class PGLSequencedFilters: PGLSourceFilter {
 
     override func setNumberValue(newValue: NSNumber, keyName: String) {
         if keyName == kCIinputSingleFilterDisplayTime  {
+            let oldPauseFrames = pauseForFramesCount
+            let oldDissolveFrames = dissolveFrames()
             pauseForFramesCount = Int(truncating: newValue)
+            rebaseTimeline(oldPauseFrames: oldPauseFrames, oldDissolveFrames: oldDissolveFrames)
             Logger(subsystem: LogSubsystem, category: LogCategory).info("PGLSequencedFilters setNumberValue pauseForFramesCount = \(self.pauseForFramesCount) ")
             super.setNumberValue(newValue: newValue, keyName: keyName)
         }

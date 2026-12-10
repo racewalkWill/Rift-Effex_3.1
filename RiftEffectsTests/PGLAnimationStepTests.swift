@@ -349,6 +349,98 @@ import UIKit
         #expect(kenBurns.shotIndexes(atFrame: 2 * cycle + dissolve).target == 3)
     }
 
+    // MARK: Sequenced Filters
+
+    struct SequenceFrameState: Equatable {
+        let seqFrame: Int
+        let dissolveTime: Double
+        let activeFilterIndex: Int
+        let offScreenIsInput: Bool
+        let inputFilter: ObjectIdentifier?
+        let targetFilter: ObjectIdentifier?
+        let listPosition: Int
+    }
+
+    func sequenceState(_ sequence: PGLSequencedFilters) -> SequenceFrameState {
+        let stack = sequence.sequenceStack!
+        return SequenceFrameState(
+            seqFrame: sequence.seqFrame,
+            dissolveTime: sequence.stepTime,
+            activeFilterIndex: stack.activeFilterIndex,
+            offScreenIsInput: stack.offScreenFilter == .input,
+            inputFilter: stack.inputFilter.map { ObjectIdentifier($0) },
+            targetFilter: stack.targetFilter.map { ObjectIdentifier($0) },
+            listPosition: stack.imageAttribute.inputCollection?.position ?? -1)
+    }
+
+    /// three child filters sharing the sequence image list - 240 frame cycles
+    func makeSequence() throws -> PGLSequencedFilters {
+        let sequence = try #require(PGLFilterDescriptor(kPSequencedFilter, PGLSequencedFilters.self)?.pglSourceFilter() as? PGLSequencedFilters)
+        let stack = try #require(sequence.sequenceStack)
+        stack.imageAttribute.setImageCollectionInput(cycleStack: makeList(count: 5))
+        for aFilterName in ["CIColorInvert", "CIPhotoEffectNoir", "CISepiaTone"] {
+            stack.appendFilter(try #require(PGLSourceFilter(filter: aFilterName)))
+        }
+        sequence.seqFrame = 0
+        sequence.sequenceHistory.removeAll()
+        return sequence
+    }
+
+    @Test func sequenceStepsBackExactly() throws {
+        let sequence = try makeSequence()
+        var forwardStates = [sequenceState(sequence)]
+        for _ in 0 ..< 2000 {
+            sequence.stepSequence(.forward)
+            forwardStates.append(sequenceState(sequence))
+        }
+        #expect(sequence.filterChangeCount(atFrame: sequence.seqFrame) > 5)  // several filters went by
+
+        for expectedState in forwardStates.reversed().dropFirst() {
+            sequence.stepSequence(.backward)
+            #expect(sequenceState(sequence) == expectedState)
+            if sequenceState(sequence) != expectedState { break }  // one failure is enough
+        }
+        #expect(sequence.seqFrame == 0)
+    }
+
+    @Test func sequenceForwardAgainGivesTheSameFilters() throws {
+        let sequence = try makeSequence()
+        for _ in 0 ..< 2000 { sequence.stepSequence(.forward) }
+        let stateAt2000 = sequenceState(sequence)
+        for _ in 0 ..< 1000 { sequence.stepSequence(.backward) }
+        for _ in 0 ..< 1000 { sequence.stepSequence(.forward) }
+        #expect(sequenceState(sequence) == stateAt2000)
+    }
+
+    @Test func sequenceGoesBackAtMostTenFilterChanges() throws {
+        let sequence = try makeSequence()
+        for _ in 0 ..< 6000 { sequence.stepSequence(.forward) }  // about 25 filter changes
+        let changes = sequence.filterChangeCount(atFrame: sequence.seqFrame)
+        for _ in 0 ..< 8000 { sequence.stepSequence(.backward) }
+
+        #expect(sequence.filterChangeCount(atFrame: sequence.seqFrame) == changes - PGLSequencedFilters.maxSequenceHistory)
+        #expect(sequence.seqFrame % sequence.cycleFrames() == 0)  // held at the start of that cycle
+    }
+
+    @Test func sequenceEditClearsTheHistory() throws {
+        let sequence = try makeSequence()
+        for _ in 0 ..< 1000 { sequence.stepSequence(.forward) }
+        let cycleStart = (sequence.seqFrame / sequence.cycleFrames()) * sequence.cycleFrames()
+        sequence.sequenceStack.appendFilter(try #require(PGLSourceFilter(filter: "CIColorMonochrome")))
+            // the edit starts the dissolve and clears the history
+        #expect(sequence.sequenceHistory.isEmpty)
+        for _ in 0 ..< 2000 { sequence.stepSequence(.backward) }
+        #expect(sequence.seqFrame == cycleStart)  // held - no stepping back past the edit
+    }
+
+    @Test func sequenceDisplayTimeChangeKeepsTheCycle() throws {
+        let sequence = try makeSequence()
+        for _ in 0 ..< 1000 { sequence.stepSequence(.forward) }
+        let changes = sequence.filterChangeCount(atFrame: sequence.seqFrame)
+        sequence.setNumberValue(newValue: 90, keyName: kCIinputSingleFilterDisplayTime)
+        #expect(sequence.filterChangeCount(atFrame: sequence.seqFrame) == changes)
+    }
+
     @Test func pausedTransitionHolds() throws {
         let clock = PGLAnimationClock.shared
         defer { clock.mode = .running }

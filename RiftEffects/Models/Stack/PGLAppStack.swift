@@ -500,8 +500,8 @@ class PGLAppStack {
            return viewerStack
        }
 
-    /// the pause jog wheel may step backward - Sequenced Filters and videos that can
-    /// not step back (not downloaded yet) only move forward
+    /// the pause jog wheel may step backward - only videos that can not step back
+    /// (not downloaded yet) and the internal dissolve wrapper move forward only
     func canStepBackward() -> Bool {
         if !videoMgr.canStepBackward() {
             return false
