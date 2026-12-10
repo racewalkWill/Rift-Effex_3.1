@@ -154,6 +154,8 @@ class PGLAsset: Hashable, Equatable, Identifiable {
 
         sourceInfo = nil
         assetVideo?.releaseVars()
+        assetVideo = nil
+            // the player is torn down - drop it so it and its AVQueuePlayer release
 
         }
 
