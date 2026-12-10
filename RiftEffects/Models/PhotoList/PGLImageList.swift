@@ -163,7 +163,8 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
     convenience init(localPGLAssets: [PGLAsset]) {
         self.init()
         imageAssets = localPGLAssets
-            // imageAssets didSet sets assetIDs without the transient picker-only images
+            // didSet does not run inside an initializer - set assetIDs (without the transient picks) here
+        recacheAssetIDs()
 
 
     }
