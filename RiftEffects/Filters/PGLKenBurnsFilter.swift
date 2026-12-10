@@ -28,14 +28,39 @@ class PGLKenBurnsFilter: PGLTransitionFilter {
     var panImageFilter: PGLPanZoomFilter // kCIInputImageKey
     var panTargetFilter: PGLPanZoomFilter //kCIInputTargetImageKey
 
-    var currentFrame: Int = 0
+    /// frames each image shows - the effect length from the time parm
     var effectFrames: Int = 0
-    var dissolveRunning = false
-    let dissolveSeconds: Double = 0.8
     let framesPerSecond: Double = 60.0
+    /// frames of the dissolve at the start of each cycle
+    let dissolveFrames = 60
 
-    var dissolveFrames: Int!  //dissolveSeconds * framesPerSecond // 60 fps
-    var dissolveDeltaPerFrame: Double! // dissolveSeconds / dissolveFrames
+    // MARK: Shot timeline
+    // Ken Burns runs on one frame number, kbFrame, that steps forward or backward.
+    // Cycle k of effectFrames frames starts with a dissolveFrames dissolve (k >= 1) -
+    // odd cycles dissolve input -> target, even cycles target -> input.
+    // When a dissolve ends the hidden pan zoom loads the next shot.
+    // Shot s shows in panImageFilter (even s) or panTargetFilter (odd s).
+
+    /// one image visit - the random pan and zoom are made the first time the shot is
+    /// reached going forward and kept so the pause jog wheel steps back through them
+    struct KenBurnsShot {
+        let imagePosition: Int
+        let startScale: Double
+        let scaleDeltaPerFrame: Double
+        let centerStart: CGPoint
+        let centerEnd: CGPoint
+        let panFrames: Int
+    }
+
+    /// shots kept behind the newest - stepping back goes at most this many images
+    static let maxShotHistory = 10
+
+    var kbFrame = 0
+    var shots = [Int: KenBurnsShot]()
+    var newestShotIndex = -1
+    /// the shot whose image each pan zoom shows - nil until its image is set
+    var panImageShotShown: Int?
+    var panTargetShotShown: Int?
 
 
 
@@ -57,8 +82,6 @@ class PGLKenBurnsFilter: PGLTransitionFilter {
         panTargetFilter.setDefaults()
             // let framesPerSec: Float = 60.0 // later read actual framerate from UI
         effectFrames = Int(60.0 * 10) // 10 seconds per image
-        dissolveFrames = Int(dissolveSeconds * framesPerSecond) // 60 fps
-        dissolveDeltaPerFrame = dissolveSeconds / (dissolveSeconds * framesPerSecond)
 
         super.init(filter: filter, position: position)
     }
@@ -91,6 +114,10 @@ class PGLKenBurnsFilter: PGLTransitionFilter {
             return CIImage.empty()
 
         }
+        if !shotImagesShown() {
+            // a shot image was not loaded yet, or the stack was loaded without a pick
+            applyTimeline()
+        }
 
        guard let imagePan = panImageFilter.outputImageBasic()
         else {
@@ -112,227 +139,225 @@ class PGLKenBurnsFilter: PGLTransitionFilter {
 
     }
 
-        //    func updateInputs(detector: any PGLDetection) {
-        ////        let theFaceImages = detector.featureImagePair()
-        //        self.setImageValue(newValue: theFaceImages.inputFeature, keyName: kCIInputImageKey)
-        //        self.setImageValue(newValue: theFaceImages.targetFeature, keyName:kCIInputTargetImageKey)
-        //    }
-
     override func addFilterStepTime() {
             // called on every frame
-            // two timing periods measured in frames
-            // dissolveLength - frames of dissolve overlapping the panZoom filters
-            //  effectLength  - the panZoom filter visible frames.
-            //   dissolveLength is a subpart of the effectLength
-            // two internal panZoom filters panImageFilter, panTargetFilter
-            // send tick to visible panZoom filter to animate pan/zoom
-            // during dissolve both panZoom filters get animation tick
-            // increment to new image at completion of dissolve with the off screen filter
-            // ui length slider sets movement length. dissolveLength is fixed ~0.5secs
+            // the frame number moves forward, backward or holds (paused)
+            // everything else - dissolve time, shot images, pan and zoom - is computed from it
+        stepTimeline(PGLAnimationClock.shared.stepDirection)
+    }
 
-            // measure in number of frames and increment on the target frame count
-            //
-            // see https://developer.apple.com/documentation/coreimage/customizing_image_transitions
+    /// the pause jog wheel step backward
+    override func reverseFilterStepTime() {
+        stepTimeline(.backward)
+    }
 
-            //       NSLog("PGLTransitionFilter #addFilterStepTime ")
-            //        enum AttributeKey: String {
-            //            case kCIInputImageKey
-            //            case kCIInputTargetImageKey
-            //        }
-
-        if PGLAnimationClock.shared.stepDirection != .forward {
-            return  // paused - Ken Burns does not step backward, see blocksStepBackward()
-        }
-        var dissolveNextAttribute = attribute(nameKey: kCIInputTargetImageKey)
-            // initially kCIInputTargetImageKey is offscreen
-            // initially the kCIInputImageKey is the currentDisplay
-        var currentPanZoom: PGLPanZoomFilter?
-        var nextPanZoom: PGLPanZoomFilter?
-
-        if (effectFrames == 0) {
+    func stepTimeline(_ direction: PGLStepDirection) {
+        if effectFrames == 0 {
                 // no dissolve set
             return
         }
-
-        currentFrame += 1
-        if  currentFrame >= effectFrames {
-                // need to start next loop
-            currentFrame = 0
-            dissolveRunning = true
-//            NSLog(#function + String(describing: self) + " dissolveRunning to TRUE")
-        }
-//        if currentFrame >= (effectFrames - 5) {
-//            // getting close to starting the dissolve
-//            // start the movement
-//            // currentPanZoom?.startMovement()
-//            nextPanZoom?.startMovement()
-//        }
-
-        if dissolveRunning {
-            if transitionFilterStepTime < 0.0 {
-
-                transitionFilterStepTime = 0.0
-                dissolveRunning = false
-//                NSLog(#function + String(describing: self) + " dissolveRunning to FALSE case <=0.0")
-                currentPanZoom = panImageFilter
-                nextPanZoom = panTargetFilter
-                dissolveDeltaPerFrame = abs( dissolveDeltaPerFrame) // make it positive
-                NSLog(#function + String(describing: self) + " change dissolveDeltaPerFrame \(String(describing: dissolveDeltaPerFrame))")
-                    // set to positive to increment
-                    // increment image of offscreen effect
-                dissolveNextAttribute = attribute(nameKey: kCIInputTargetImageKey)
-                if (dissolveNextAttribute != nil) {
-                    incrementOnAttribute(attribute: dissolveNextAttribute!)
-//                    NSLog(#function + String(describing: self) + " kCIInputTargetImageKey increment")
+        switch direction {
+            case .hold:
+                return
+            case .forward:
+                kbFrame += 1
+            case .backward:
+                if kbFrame - 1 < minimumFrame() {
+                    return  // the oldest kept shot - hold here
                 }
-            }
-            if  transitionFilterStepTime > 1.0 {
-                transitionFilterStepTime = 1.0
-                dissolveRunning = false
-//                NSLog(#function + String(describing: self) + " dissolveRunning to FALSE case >1.0")
-                currentPanZoom = panTargetFilter
-                nextPanZoom = panImageFilter
-                dissolveDeltaPerFrame = -1 * dissolveDeltaPerFrame
-                NSLog(#function + String(describing: self) + " change dissolveDeltaPerFrame \(String(describing: dissolveDeltaPerFrame))")
-                    // set negative to decrement
-                dissolveNextAttribute = attribute(nameKey: kCIInputImageKey)
-                if (dissolveNextAttribute != nil) {
-                    incrementOnAttribute(attribute: dissolveNextAttribute!)
-//                    NSLog(#function + String(describing: self) + " kCIInputImageKey increment")
-                }
-            }
-
-//            currentPanZoom?.startMovement()
-//            nextPanZoom?.stopMovement()
-                // move the dissolve ahead
-            transitionFilterStepTime += dissolveDeltaPerFrame
-            let inputTime = simd_smoothstep(0, 1, transitionFilterStepTime)
-            localFilter.setValue(inputTime, forKey: kCIInputTimeKey)
-//            NSLog(#function + String(describing: self) + " dissolve inputTime set to \(inputTime)")
-
-        } // end dissolveRunning = true
-
-        currentPanZoom?.addFilterStepTime()
-            // if dissolve is not running then the off screen panZoom is not
-            // stepped forward !
-        if dissolveRunning {
-                // both filters need to animate during dissolve
-            nextPanZoom?.addFilterStepTime()
+                kbFrame -= 1
         }
-
-    }
-
-    /// the frame counter and the two internal panZoom filters only move forward
-    override func blocksStepBackward() -> Bool {
-        return effectFrames > 0
+        applyTimeline()
     }
 
     override func setTimerDt(lengthSeconds: Float) {
 
         let framesPerSec: Float = 60.0 // later read actual framerate from UI
+        let oldCycle = cycleFrames()
+        let cycle = kbFrame / oldCycle
+        let cycleFrame = kbFrame % oldCycle
         effectFrames = Int(framesPerSec * lengthSeconds)
+            // keep the same cycle and place in it - pan and zoom may shift a little
+        kbFrame = cycle * cycleFrames() + min(cycleFrame, cycleFrames() - 1)
+        applyTimeline()
 
         logParm(#function, lengthSeconds.debugDescription, self.localizedName())
 
     }
 
-    func incrementOnAttribute(attribute: PGLFilterAttribute) {
-        // set the next image as the input to the matching panFilter
-        // is it target or input attribute of the dissolve
-        var changeTarget: PGLPanZoomFilter
+    // MARK: Timeline math
 
-        let isInputTarget = (attribute.attributeName == kCIInputImageKey)
-        if isInputTarget {
-             changeTarget = panImageFilter
-        } else {
-            changeTarget = panTargetFilter
-        }
-        let dissolveImageList = attribute.inputCollection
-
-        if let nextImage = dissolveImageList?.increment() {
-            changeTarget.setImageValue(newValue: nextImage, keyName: kCIInputImageKey)
-            changeTarget.setInputImageParmState(newState: .inputPhoto)
-
-            let panDirection = PanDirection.random()
-            let zoomDirection  = ZoomDirection.random()
-                // zoom is either .none or .zoomIn..
-                // .zoomOut is commented out
-            changeTarget.setPanZoomDefault(panDirection: panDirection ,  zoomDirection: zoomDirection)
-        }
-        else {
-            NSLog("incrementOnAttribute NO next Image assigned for next panZoom")
-        }
-
-//            NSLog(#function + String(describing: self) + "changing image " + String(describing: attribute.attributeName ))
-        }
-
-
-    fileprivate func setImageInPanZoom(panZoom: PGLPanZoomFilter,aPickedImage: CIImage) {
-        panZoom.setImageValue(newValue: aPickedImage, keyName: kCIInputImageKey)
-        panZoom.setInputImageParmState(newState: .inputPhoto)
-
-        let panDirection = PanDirection.random()
-        let zoomDirection  = ZoomDirection.random()
-
-        panZoom.setPanZoomDefault(panDirection: panDirection ,  zoomDirection: zoomDirection)
+    /// frames of one image cycle - at least the dissolve
+    func cycleFrames() -> Int {
+        return max(effectFrames, dissolveFrames + 1)
     }
-    
+
+    /// image changes up to frame - at the end of each dissolve, frame k * cycle + dissolveFrames for k >= 1
+    func imageChangeCount(atFrame frame: Int) -> Int {
+        let cycle = cycleFrames()
+        if frame < cycle + dissolveFrames {
+            return 0
+        }
+        return (frame - dissolveFrames) / cycle
+    }
+
+    /// the frame shot shotIndex is loaded into its pan zoom - the end of the prior dissolve
+    func loadFrame(shotIndex: Int) -> Int {
+        if shotIndex < 2 {
+            return 0
+        }
+        return (shotIndex - 1) * cycleFrames() + dissolveFrames
+    }
+
+    /// dissolve time 0 shows the input pan zoom, 1 the target
+    func dissolveTime(atFrame frame: Int) -> Double {
+        let cycle = frame / cycleFrames()
+        if cycle == 0 {
+            return 0.0
+        }
+        let cycleFrame = frame % cycleFrames()
+        let progress = cycleFrame < dissolveFrames ? Double(cycleFrame) / Double(dissolveFrames) : 1.0
+        return cycle.isMultiple(of: 2) ? 1.0 - progress : progress
+    }
+
+    /// the shots shown at frame - (panImageFilter shot, panTargetFilter shot)
+    func shotIndexes(atFrame frame: Int) -> (image: Int, target: Int) {
+        let newestLoaded = imageChangeCount(atFrame: frame) + 1
+        if newestLoaded.isMultiple(of: 2) {
+            return (image: newestLoaded, target: newestLoaded - 1)
+        }
+        return (image: newestLoaded - 1, target: newestLoaded)
+    }
+
+    /// the earliest frame whose two shots are still kept
+    func minimumFrame() -> Int {
+        guard let oldestShot = shots.keys.min(), oldestShot > 0
+            else { return 0 }
+        return loadFrame(shotIndex: oldestShot + 1)
+    }
+
+    // MARK: Shots
+
+    /// the image list feeding shot shotIndex - even shots the input parm, odd the target
+    func imageList(forShot shotIndex: Int) -> PGLImageList? {
+        let inputList = attribute(nameKey: kCIInputImageKey)?.inputCollection
+        if shotIndex.isMultiple(of: 2) {
+            return inputList
+        }
+        return attribute(nameKey: kCIInputTargetImageKey)?.inputCollection ?? inputList
+    }
+
+    /// makes the shots up to shotIndex in order - new random shots only going forward
+    func ensureShots(through shotIndex: Int) {
+        while newestShotIndex < shotIndex {
+            let newIndex = newestShotIndex + 1
+            guard let newShot = makeShot(shotIndex: newIndex)
+                else { return }  // no images yet
+            shots[newIndex] = newShot
+            newestShotIndex = newIndex
+            // forget the shots more than maxShotHistory behind - they can not be shown again
+            let oldestKept = newIndex - (PGLKenBurnsFilter.maxShotHistory + 1)
+            for oldIndex in shots.keys where oldIndex < oldestKept {
+                shots.removeValue(forKey: oldIndex)
+            }
+        }
+    }
+
+    /// the next image of the shot's list and a random pan and zoom
+    func makeShot(shotIndex: Int) -> KenBurnsShot? {
+        guard let list = imageList(forShot: shotIndex), !list.isEmpty()
+            else { return nil }
+        var position = list.position
+        let priorShotOnList: KenBurnsShot?
+        if shotIndex == 1 && imageList(forShot: 1) === imageList(forShot: 0) {
+            // one list feeds both pan zooms - the target starts with the next image
+            priorShotOnList = shots[0]
+        } else {
+            priorShotOnList = shots[shotIndex - 2]
+        }
+        if let priorShot = priorShotOnList {
+            list.position = priorShot.imagePosition
+            _ = list.increment()
+            position = list.position
+        }
+        let motion = panImageFilter.randomShotMotion()
+        return KenBurnsShot(imagePosition: position,
+                            startScale: motion.startScale,
+                            scaleDeltaPerFrame: motion.scaleDeltaPerFrame,
+                            centerStart: motion.centerStart,
+                            centerEnd: motion.centerEnd,
+                            panFrames: motion.panFrames)
+    }
+
+    /// true when both pan zooms show the images of the shots for kbFrame
+    func shotImagesShown() -> Bool {
+        let showing = shotIndexes(atFrame: kbFrame)
+        return panImageShotShown == showing.image && panTargetShotShown == showing.target
+    }
+
+    /// set the dissolve time and both pan zooms for kbFrame
+    func applyTimeline() {
+        let showing = shotIndexes(atFrame: kbFrame)
+        ensureShots(through: max(showing.image, showing.target))
+        panImageShotShown = apply(shotIndex: showing.image, to: panImageFilter, shown: panImageShotShown)
+        panTargetShotShown = apply(shotIndex: showing.target, to: panTargetFilter, shown: panTargetShotShown)
+
+        transitionFilterStepTime = dissolveTime(atFrame: kbFrame)
+        let inputTime = simd_smoothstep(0, 1, transitionFilterStepTime)
+        localFilter.setValue(inputTime, forKey: kCIInputTimeKey)
+    }
+
+    /// load the shot image if it is not shown yet, then its pan and zoom at kbFrame.
+    /// Answers the shot now shown - the old one if the image is not loaded yet.
+    func apply(shotIndex: Int, to panZoom: PGLPanZoomFilter, shown: Int?) -> Int? {
+        guard let shot = shots[shotIndex]
+            else { return shown }
+        var nowShown = shown
+        if shown != shotIndex, let list = imageList(forShot: shotIndex) {
+            if let shotImage = image(of: shot, in: list) {
+                panZoom.setImageValue(newValue: shotImage, keyName: kCIInputImageKey)
+                panZoom.setInputImageParmState(newState: .inputPhoto)
+                list.position = shot.imagePosition
+                nowShown = shotIndex
+            }  // else the image is loading - try again on the next frame
+        }
+        let shotFrame = kbFrame - loadFrame(shotIndex: shotIndex)
+        panZoom.applyShotMotion(startScale: shot.startScale,
+                                scaleDeltaPerFrame: shot.scaleDeltaPerFrame,
+                                centerStart: shot.centerStart,
+                                centerEnd: shot.centerEnd,
+                                panFrames: shot.panFrames,
+                                shotFrame: shotFrame)
+        return nowShown
+    }
+
+    func image(of shot: KenBurnsShot, in list: PGLImageList) -> CIImage? {
+        if list.hasImageStack() {
+            return list.inputStack?.stackOutputImage(false)
+        }
+        let imageCount = list.maxAssetsOrImagesCount()
+        if imageCount == 0 {
+            return nil
+        }
+        return list.image(atIndex: shot.imagePosition % imageCount)
+    }
+
+    /// new images - start the timeline over with new shots
+    func resetTimeline() {
+        kbFrame = 0
+        shots.removeAll()
+        newestShotIndex = -1
+        panImageShotShown = nil
+        panTargetShotShown = nil
+        applyTimeline()
+    }
+
     override  func setUserPick(attribute: PGLFilterAttribute, imageList: PGLImageList) {
       // put the first images into the panZoom for initial display
 
       super.setUserPick(attribute: attribute, imageList: imageList)
-
-      let dissolveImageList = imageList
-
-      let startImage = dissolveImageList.getCurrentImage()
-
-      if startImage != CIImage.empty() {
-          setImageInPanZoom(panZoom: panImageFilter, aPickedImage: startImage)
-          loadNextImageForPanTarget(dissolveImageList: dissolveImageList)
-        }
-        else {
-            NSLog("setUserPick: startImage not ready, waiting for onImageReady")
-            let currentPosition = dissolveImageList.position
-            guard currentPosition < dissolveImageList.imageAssets.count else { return }
-            let currentAsset = dissolveImageList.imageAssets[currentPosition]
-            currentAsset.onImageReady = { [weak self] _ in
-                guard let self = self else { return }
-                if let scaledImage = currentAsset.imageAtTargetSize() {
-                    self.setImageInPanZoom(panZoom: self.panImageFilter, aPickedImage: scaledImage)
-                }
-                self.loadNextImageForPanTarget(dissolveImageList: dissolveImageList)
-            }
-        }
-
+      resetTimeline()
+        // an image still loading is set by outputImageBasic on a later frame
     }
-
-    fileprivate func loadNextImageForPanTarget(dissolveImageList: PGLImageList) {
-        if let nextImage = dissolveImageList.increment() {
-            setImageInPanZoom(panZoom: panTargetFilter, aPickedImage: nextImage)
-        } else {
-            let nextPosition = dissolveImageList.position
-            guard nextPosition < dissolveImageList.imageAssets.count else { return }
-            let nextAsset = dissolveImageList.imageAssets[nextPosition]
-            nextAsset.onImageReady = { [weak self] _ in
-                guard let self = self else { return }
-                if let scaledImage = nextAsset.imageAtTargetSize() {
-                    self.setImageInPanZoom(panZoom: self.panTargetFilter, aPickedImage: scaledImage)
-                }
-            }
-        }
-    }
-
-//    override func setImageValue(newValue: CIImage, keyName: String) {
-//        // how to know that photo asset just set the list after read from library
-//        // only on the first read  in setUserPick
-//        // after that the normal time cycle will update from the filter list
-//        // to the panZoomfilters
-//        // the panZoomFilters then supply the processed image for the dissolve
-//
-//        super.setImageValue(newValue: newValue, keyName: keyName)
-//
-//    }
-
-
 
 }

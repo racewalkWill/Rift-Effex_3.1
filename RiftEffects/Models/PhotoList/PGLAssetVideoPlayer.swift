@@ -54,6 +54,15 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
     var playVideoToken: (any NSObjectProtocol)?
     var stopVideoToken: (any NSObjectProtocol)?
 
+    // MARK: Animation pause and jog
+    /// the animation is paused or jogging - the player is paused and the frame follows
+    /// the item time moved by jogStep instead of the playing clock
+    var isAnimationHeld = false
+    /// the player was playing when the animation paused - play again on resume
+    var wasPlayingBeforeHold = false
+    /// a jog seek has not finished - later steps are skipped so seeks do not pile up
+    var isJogSeeking = false
+
     var imageOrientation = PGLDevicePosition()
     // Not lazy: imageOrientation is populated asynchronously from getVideoPreferredTransform
     // after setup, so this must recompute on each access until the async result lands.
@@ -311,7 +320,11 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
                return }
 
 //           NSLog("PGLAssetVideoPlayer #displayLinkCopyPixelBuffers has videoOutput \(String(describing: theVideoOutput))")
-           let currentTime = theVideoOutput.itemTime(forHostTime: CACurrentMediaTime())
+           var currentTime = theVideoOutput.itemTime(forHostTime: CACurrentMediaTime())
+           if isAnimationHeld, let heldItem = videoPlayer?.currentItem {
+               // paused or jogging - the frame at the item time jogStep moved to
+               currentTime = heldItem.currentTime()
+           }
 
            if theVideoOutput.hasNewPixelBuffer(forItemTime: currentTime)
             {
@@ -330,6 +343,66 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
                 }
          }
        }
+
+    // MARK: Animation pause and jog
+
+    /// the animation paused - pause the player, the frame then follows jogStep
+    func holdForAnimationPause() {
+        if isAnimationHeld { return }
+        isAnimationHeld = true
+        wasPlayingBeforeHold = (videoPlayer?.rate ?? 0) != 0
+        videoPlayer?.pause()
+    }
+
+    /// the animation runs again - play if the player was playing
+    func resumeFromAnimationPause() {
+        if !isAnimationHeld { return }
+        isAnimationHeld = false
+        if wasPlayingBeforeHold {
+            videoPlayer?.play()
+        }
+        wasPlayingBeforeHold = false
+    }
+
+    /// true if the current item can show earlier frames
+    func canStepBackward() -> Bool {
+        guard let item = videoPlayer?.currentItem, item.status == .readyToPlay
+            else { return true }  // not loaded yet - nothing to step
+        return item.canStepBackward
+    }
+
+    /// one animation step of the jog wheel - 1/60 second of video forward or backward.
+    /// Wraps past the start to the end and past the end to the start, as the looper does.
+    /// fast - a high jog rate seeks with a small tolerance so decoding keeps up
+    func jogStep(_ direction: PGLStepDirection, fast: Bool) {
+        guard isAnimationHeld, direction != .hold, !isJogSeeking,
+              let player = videoPlayer, let item = player.currentItem, item.status == .readyToPlay
+            else { return }
+        let stepTime = CMTime(value: 1, timescale: 60)
+        var targetTime = direction == .forward
+            ? CMTimeAdd(item.currentTime(), stepTime)
+            : CMTimeSubtract(item.currentTime(), stepTime)
+        let duration = item.duration
+        if duration.isNumeric && duration > .zero {
+            if targetTime < .zero {
+                targetTime = CMTimeSubtract(duration, stepTime)
+            } else if targetTime >= duration {
+                targetTime = .zero
+            }
+        } else if targetTime < .zero {
+            targetTime = .zero
+        }
+        let tolerance = fast ? CMTime(value: 1, timescale: 30) : .zero
+        isJogSeeking = true
+        player.seek(to: targetTime, toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] _ in
+            Task { @MainActor in
+                self?.isJogSeeking = false
+                // the new frame arrives after the step frame drew - draw it while paused
+                NotificationCenter.default.post(name: PGLRedrawFilterChange, object: nil,
+                                                userInfo: ["filterHasChanged" : true as AnyObject])
+            }
+        }
+    }
 
     //MARK: Notifications
 
@@ -350,7 +423,12 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
 
                         self?.videoPlayer?.isMuted = true
                                 // false
-                        self?.videoPlayer?.play()
+                        if self?.isAnimationHeld ?? false {
+                            // the animation is paused - play on resume
+                            self?.wasPlayingBeforeHold = true
+                        } else {
+                            self?.videoPlayer?.play()
+                        }
 //                        Logger(subsystem: LogSubsystem, category: LogNavigation).info(("\( String(describing: self.debugDescription) + " PLAYING") "))
                         self?.postVideoAdd()
                             // notify PGLRedraw videoSourceStateChange +1

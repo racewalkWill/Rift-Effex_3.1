@@ -500,10 +500,10 @@ class PGLAppStack {
            return viewerStack
        }
 
-    /// the pause jog dial may step backward - Ken Burns, Sequenced Filters and
-    /// video only move forward
+    /// the pause jog wheel may step backward - Sequenced Filters and videos that can
+    /// not step back (not downloaded yet) only move forward
     func canStepBackward() -> Bool {
-        if videoMgr.videoExists() {
+        if !videoMgr.canStepBackward() {
             return false
         }
         return !outputOrViewFilterStack().blocksStepBackward()

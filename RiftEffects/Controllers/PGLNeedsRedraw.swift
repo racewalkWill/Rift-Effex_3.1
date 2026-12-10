@@ -105,6 +105,14 @@ final class PGLAnimationClock {
         return mode == .running
     }
 
+    /// a jog rate fast enough that video seeks use a small tolerance to keep up
+    var isFastJog: Bool {
+        if case .jog(let rate) = mode {
+            return PGLAnimationClock.stepsPerSecond(rate: rate) > 20.0
+        }
+        return false
+    }
+
     /// steps per second for a jog dial rate - exponential so small turns are slow
     /// 0.06 (just off center) is about 2 steps a second, 1.0 is the normal 60 a second
     static func stepsPerSecond(rate: Double) -> Double {

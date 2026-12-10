@@ -76,6 +76,8 @@ class Renderer: NSObject, MTKViewDelegate {
     var ciMetalContext: CIContext!
     static var ciContext: CIContext!  // global for filter detectors
     var appStack: PGLAppStack! = nil  // model object
+    /// the videos are paused with the animation clock - see draw(in:)
+    var videosHeld = false
     var filterStack: () -> PGLFilterStack?  = { PGLFilterStack() } // a function is assigned to this var that answers the filterStack
     let debugRender = false
 
@@ -402,7 +404,16 @@ class Renderer: NSObject, MTKViewDelegate {
             return
         }
         let animationClock = PGLAnimationClock.shared
+        if animationClock.isRunning == videosHeld {
+            // the animation paused or runs again - videos pause and step with it
+            videosHeld = !animationClock.isRunning
+            appStack.videoMgr.setAnimationHeld(videosHeld)
+        }
         let animationSteps = animationClock.beginFrame(now: CACurrentMediaTime())
+        if animationSteps && !animationClock.isRunning {
+            // a jog or single step - move the videos 1/60 second with the animation
+            appStack.videoMgr.jogStep(animationClock.stepDirection, fast: animationClock.isFastJog)
+        }
             // paused - no steps; jog dial - true on the frames with a jog step
         if !animationSteps && !needsRedraw.pausedFrameNeeded() {
             return  // skip drawing again

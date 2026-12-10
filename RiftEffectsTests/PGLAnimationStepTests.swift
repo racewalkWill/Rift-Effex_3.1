@@ -78,6 +78,27 @@ import UIKit
         #expect(!clock.beginFrame(now: 30.04))  // only one step
     }
 
+    @Test func fastJogUsesSeekToleranceOnlyAtHighRates() {
+        let clock = PGLAnimationClock.shared
+        defer { clock.mode = .running }
+        clock.mode = .jog(rate: -1.0)
+        #expect(clock.isFastJog)
+        clock.mode = .jog(rate: 0.2)
+        #expect(!clock.isFastJog)
+        clock.mode = .paused
+        #expect(!clock.isFastJog)
+    }
+
+    @Test func noVideoDoesNotBlockStepBackward() {
+        let videoMgr = PGLVideoMgr()
+        #expect(videoMgr.canStepBackward())
+        videoMgr.setAnimationHeld(true)  // no videos - nothing to hold
+        #expect(videoMgr.isAnimationHeld)
+        videoMgr.jogStep(.backward, fast: false)
+        videoMgr.setAnimationHeld(false)
+        #expect(!videoMgr.isAnimationHeld)
+    }
+
     // MARK: Image list
 
     @Test(arguments: [NextElement.each, NextElement.odd, NextElement.even], [5, 6])
@@ -228,6 +249,104 @@ import UIKit
         // up to one frame per bounce from the forward path - the images are exact
         #expect((0.0 ... 1.0).contains(dissolve.transitionFilterStepTime))
         _ = startTime
+    }
+
+    // MARK: Ken Burns
+
+    /// everything the frame shows - compared exactly after stepping back
+    struct KenBurnsFrameState: Equatable {
+        let kbFrame: Int
+        let dissolveTime: Double
+        let imageScale: Double
+        let imageCenter: CGPoint
+        let targetScale: Double
+        let targetCenter: CGPoint
+        let shots: [Int]
+        let imagePositions: [Int]
+    }
+
+    func frameState(_ kenBurns: PGLKenBurnsFilter) -> KenBurnsFrameState {
+        let showing = kenBurns.shotIndexes(atFrame: kenBurns.kbFrame)
+        return KenBurnsFrameState(
+            kbFrame: kenBurns.kbFrame,
+            dissolveTime: kenBurns.transitionFilterStepTime,
+            imageScale: (kenBurns.panImageFilter.valueFor(keyName: "inputScale") as? NSNumber)?.doubleValue ?? -1,
+            imageCenter: kenBurns.panImageFilter.centerPoint,
+            targetScale: (kenBurns.panTargetFilter.valueFor(keyName: "inputScale") as? NSNumber)?.doubleValue ?? -1,
+            targetCenter: kenBurns.panTargetFilter.centerPoint,
+            shots: [showing.image, showing.target],
+            imagePositions: [kenBurns.shots[showing.image]?.imagePosition ?? -1,
+                             kenBurns.shots[showing.target]?.imagePosition ?? -1])
+    }
+
+    func makeKenBurns() throws -> PGLKenBurnsFilter {
+        let kenBurns = try #require(PGLFilterDescriptor("CIDissolveTransition", PGLKenBurnsFilter.self)?.pglSourceFilter() as? PGLKenBurnsFilter)
+        let inputParm = try #require(kenBurns.attribute(nameKey: kCIInputImageKey))
+        kenBurns.setTimerDt(lengthSeconds: 2.0)  // 120 frame cycles
+        kenBurns.setUserPick(attribute: inputParm, imageList: makeList(count: 7))
+        return kenBurns
+    }
+
+    @Test func kenBurnsStepsBackExactly() throws {
+        let kenBurns = try makeKenBurns()
+        var forwardStates = [frameState(kenBurns)]
+        for _ in 0 ..< 1000 {
+            kenBurns.stepTimeline(.forward)
+            forwardStates.append(frameState(kenBurns))
+        }
+        #expect(kenBurns.newestShotIndex > 4)  // several images went by
+
+        for expectedState in forwardStates.reversed().dropFirst() {
+            kenBurns.stepTimeline(.backward)
+            #expect(frameState(kenBurns) == expectedState)
+            if frameState(kenBurns) != expectedState { break }  // one failure is enough
+        }
+        #expect(kenBurns.kbFrame == 0)
+    }
+
+    @Test func kenBurnsForwardAgainReusesTheShots() throws {
+        let kenBurns = try makeKenBurns()
+        for _ in 0 ..< 1000 { kenBurns.stepTimeline(.forward) }
+        let stateAt1000 = frameState(kenBurns)
+        for _ in 0 ..< 500 { kenBurns.stepTimeline(.backward) }
+        for _ in 0 ..< 500 { kenBurns.stepTimeline(.forward) }
+        #expect(frameState(kenBurns) == stateAt1000)
+    }
+
+    @Test func kenBurnsGoesBackAtMostTenShots() throws {
+        let kenBurns = try makeKenBurns()
+        for _ in 0 ..< 3000 { kenBurns.stepTimeline(.forward) }  // about 25 images
+        let newestShot = kenBurns.newestShotIndex
+        for _ in 0 ..< 5000 { kenBurns.stepTimeline(.backward) }
+
+        #expect(kenBurns.kbFrame == kenBurns.minimumFrame())
+        #expect(kenBurns.kbFrame > 0)  // held - the first shots are gone
+        let showing = kenBurns.shotIndexes(atFrame: kenBurns.kbFrame)
+        #expect(newestShot - max(showing.image, showing.target) == PGLKenBurnsFilter.maxShotHistory)
+    }
+
+    @Test func kenBurnsPausedHolds() throws {
+        let clock = PGLAnimationClock.shared
+        defer { clock.mode = .running }
+        let kenBurns = try makeKenBurns()
+        for _ in 0 ..< 100 { kenBurns.addFilterStepTime() }
+        let heldState = frameState(kenBurns)
+        clock.mode = .paused
+        for _ in 0 ..< 100 { kenBurns.addFilterStepTime() }
+        #expect(frameState(kenBurns) == heldState)
+    }
+
+    @Test func kenBurnsDissolveAlternates() throws {
+        let kenBurns = try makeKenBurns()
+        let cycle = kenBurns.cycleFrames()
+        let dissolve = kenBurns.dissolveFrames
+        #expect(kenBurns.dissolveTime(atFrame: 0) == 0.0)
+        #expect(kenBurns.dissolveTime(atFrame: cycle + dissolve) == 1.0)       // shows the target
+        #expect(kenBurns.dissolveTime(atFrame: 2 * cycle + dissolve) == 0.0)   // back to the input
+        // the hidden pan zoom loads the next shot as each dissolve ends
+        #expect(kenBurns.shotIndexes(atFrame: cycle + dissolve - 1).image == 0)
+        #expect(kenBurns.shotIndexes(atFrame: cycle + dissolve).image == 2)
+        #expect(kenBurns.shotIndexes(atFrame: 2 * cycle + dissolve).target == 3)
     }
 
     @Test func pausedTransitionHolds() throws {

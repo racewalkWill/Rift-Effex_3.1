@@ -181,6 +181,71 @@ class PGLPanZoomFilter: PGLScaleUpFrame {
 //    }
 
 
+    // MARK: Ken Burns shot motion
+    // PGLKenBurnsFilter drives its two pan zooms - no Vary of their own. The pan and zoom
+    // of a shot are computed from the frames since the shot loaded, so the pause jog
+    // wheel steps them forward and backward exactly.
+
+    /// scale bounds of the shot zoom - the PGLScaleUpFrame slider min and zoomMaxFactor
+    static let shotMinScale: Double = 0.1
+
+    /// a random pan and zoom for a new Ken Burns shot - the same choices as setPanZoomDefault
+    func randomShotMotion() -> (startScale: Double, scaleDeltaPerFrame: Double,
+                                centerStart: CGPoint, centerEnd: CGPoint, panFrames: Int) {
+        let panFrames = Int(60.0 * panAnimation * 2)
+        let startScale = Double(CGFloat.random(in: zoomMinFactor...zoomMaxFactor))
+            // slightly zoomed to really zoomed in
+        let zoomDirection = ZoomDirection.random()
+        let defaultZoomDivisor = 4.0
+        let scaleRange = Double(zoomMaxFactor) - PGLPanZoomFilter.shotMinScale
+        let scaleDeltaPerFrame = (scaleRange / Double(panFrames)) / defaultZoomDivisor * Double(zoomDirection.rawValue)
+
+        let canvasCenter = CGPoint(x: FilterCanvasSize.width / 2, y: FilterCanvasSize.height / 2)
+        var centerStart = canvasCenter
+        var centerEnd = canvasCenter
+        if PanDirection.random() != .panNone {
+            // inset 20% from the canvas edges as setRandomVectorStartPoint/EndPoint
+            centerStart = PGLPanZoomFilter.randomInsetCanvasPoint()
+            centerEnd = PGLPanZoomFilter.randomInsetCanvasPoint()
+        }
+        return (startScale, scaleDeltaPerFrame, centerStart, centerEnd, panFrames)
+    }
+
+    static func randomInsetCanvasPoint() -> CGPoint {
+        let insetFraction: CGFloat = 0.2
+        let x = CGFloat.random(in: (FilterCanvasSize.width * insetFraction)...(FilterCanvasSize.width * (1.0 - insetFraction)))
+        let y = CGFloat.random(in: (FilterCanvasSize.height * insetFraction)...(FilterCanvasSize.height * (1.0 - insetFraction)))
+        return CGPoint(x: x, y: y)
+    }
+
+    /// set the scale and center of a shot shotFrame frames after it loaded.
+    /// The zoom reflects at the scale bounds and the pan goes start -> end -> start,
+    /// as the Vary flips did.
+    func applyShotMotion(startScale: Double, scaleDeltaPerFrame: Double,
+                         centerStart: CGPoint, centerEnd: CGPoint, panFrames: Int, shotFrame: Int) {
+        let frames = Double(max(shotFrame, 0))
+        let scale = PGLPanZoomFilter.reflect(startScale + scaleDeltaPerFrame * frames,
+                                             low: PGLPanZoomFilter.shotMinScale, high: Double(zoomMaxFactor))
+        setNumberValue(newValue: NSNumber(value: scale), keyName: "inputScale")
+
+        let panFraction = panFrames > 0
+            ? PGLPanZoomFilter.reflect(frames / Double(panFrames), low: 0.0, high: 1.0)
+            : 0.0
+        let center = CGPoint(x: centerStart.x + (centerEnd.x - centerStart.x) * panFraction,
+                             y: centerStart.y + (centerEnd.y - centerStart.y) * panFraction)
+        setVectorValue(newValue: CIVector(x: center.x, y: center.y), keyName: kCIInputCenterKey)
+            // canvas coordinates - workingSize is FilterCanvasSize
+    }
+
+    /// value folded back and forth into low...high - a triangle wave
+    static func reflect(_ value: Double, low: Double, high: Double) -> Double {
+        let span = high - low
+        guard span > 0 else { return low }
+        var offset = (value - low).truncatingRemainder(dividingBy: 2 * span)
+        if offset < 0 { offset += 2 * span }
+        return low + (offset <= span ? offset : 2 * span - offset)
+    }
+
     override func setRandomParms() {
         centerPoint = randomCenterPoint()
     }

@@ -16,6 +16,8 @@ class PGLVideoMgr {
     var videoAssets =  Set<PGLAssetVideoPlayer>()
     var startStopButtons =  [PGLImageController : UIButton]()
     var videoState: VideoSourceState = .None
+    /// the animation is paused or jogging - the videos are held
+    var isAnimationHeld = false
 //        {
 //            didSet {
 //                NSLog("PGLVideoMgr videoState old \(oldValue) now \(videoState)")
@@ -44,6 +46,9 @@ class PGLVideoMgr {
     func addVideoAsset(newVideo: PGLAssetVideoPlayer) {
         let (isNewSetMember, _ ) = videoAssets.insert(newVideo)
         if isNewSetMember {newVideo.videoMgr = self }
+        if isAnimationHeld {
+            newVideo.holdForAnimationPause()
+        }
 
     }
 
@@ -63,6 +68,32 @@ class PGLVideoMgr {
         }
 //        setStartStop(newState: .Pause)
 
+    }
+
+    // MARK: Animation pause and jog
+
+    /// the animation clock paused (held) or runs again - all videos follow
+    func setAnimationHeld(_ held: Bool) {
+        isAnimationHeld = held
+        for aVideoAsset in videoAssets {
+            if held {
+                aVideoAsset.holdForAnimationPause()
+            } else {
+                aVideoAsset.resumeFromAnimationPause()
+            }
+        }
+    }
+
+    /// a jog wheel step - every video moves 1/60 second together
+    func jogStep(_ direction: PGLStepDirection, fast: Bool) {
+        for aVideoAsset in videoAssets {
+            aVideoAsset.jogStep(direction, fast: fast)
+        }
+    }
+
+    /// false if a video can not show earlier frames - the jog wheel backward half is disabled
+    func canStepBackward() -> Bool {
+        return videoAssets.allSatisfy { $0.canStepBackward() }
     }
 
     func removeVideoAsset(oldVideo: PGLAssetVideoPlayer) {
