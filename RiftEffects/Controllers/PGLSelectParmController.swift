@@ -863,21 +863,17 @@ class PGLSelectParmController: PGLCommonController,
     func loadTimerCells( parms: inout [PGLFilterAttribute]) {
         // look for cells attributes that have animation running
         // perform the .addCell from the trailingSwipeActionsConfigurationForRowAt
-        var timerRowsCount = 0
-        for rowIndex in ( 0..<parms.count) {
-            let aParm = parms[rowIndex]
-            if ( aParm.hasAnimation()) {
-                if let newVaryAttribute = aParm.varyTimerAttribute() {
-                    let aParmRow = rowIndex + timerRowsCount
-                        // may have added other timer rows too
-                    let newRow = (aParmRow + 1)
-                    parms.insert(newVaryAttribute, at: newRow )
-
-                    timerRowsCount += timerRowsCount
-
-                }
+        // Builds a new array so inserted timer 'Rate' rows do not shift the scan
+        // of the remaining parms - every animated parm gets its timer row
+        var parmsWithTimers = [PGLFilterAttribute]()
+        for aParm in parms {
+            parmsWithTimers.append(aParm)
+            if aParm.hasAnimation(),
+               let newVaryAttribute = aParm.varyTimerAttribute() {
+                parmsWithTimers.append(newVaryAttribute)
             }
         }
+        parms = parmsWithTimers
     }
 
     // MARK: UITableViewDelegate
