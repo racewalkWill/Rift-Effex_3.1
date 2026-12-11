@@ -438,6 +438,7 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
 //        NSLog("\(String(describing:  answerImage)) answers for \(imageAsset.localIdentifier)")
 
         if imageAsset.isVideo() {
+            imageAsset.requestVideoIfNeeded()
             answerImage =  imageAsset.imageFrom()
             if answerImage != nil {
                 return scaleToFrame(ciImage: answerImage!, newSize: RenderTargetSize)

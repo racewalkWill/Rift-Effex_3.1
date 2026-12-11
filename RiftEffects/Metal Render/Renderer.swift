@@ -419,10 +419,13 @@ class Renderer: NSObject, MTKViewDelegate {
             return  // skip drawing again
         }   // else draw - a paused parm edit draws at the held animation position
 
+        let frameStart = CACurrentMediaTime()
         animationClock.isRenderingFrame = true
         drawBasicCentered(in: view)
             // get this frame drawn
         animationClock.endFrame()
+        appStack.videoMgr.updatePlayback(frameStart: frameStart)
+            // the videos this frame showed play, the others pause
 
         if needsRedraw.filterChanged {
 //            needsRedraw.viewWillAppear = true

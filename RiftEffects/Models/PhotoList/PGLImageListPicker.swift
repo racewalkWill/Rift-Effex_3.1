@@ -230,9 +230,8 @@ extension PGLAsset {
             } else {
                 newAsset = PGLAsset(pickerItemProvider: pickedResult.itemProvider)
             }
-            if pickedResult.itemProvider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) {
-                newAsset.requestVideo()
-            }
+            newAsset.requestVideoIfNeeded()
+                // PHAsset mediaType - a reused PHPickerResult can fail the UTType.movie check
             pickedAssets.append(newAsset)
         }
         return pickedAssets

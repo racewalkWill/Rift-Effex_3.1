@@ -16,6 +16,7 @@ import Combine
 
 
 let PGLVideoLoaded = NSNotification.Name(rawValue: "PGLVideoLoaded")
+    /// legacy play button notification - PGLVideoMgr #updatePlayback now starts the players
 let PGLPlayVideo =  NSNotification.Name(rawValue: "PGLPlayVideo")
 let PGLVideoSourceStateChanged = NSNotification.Name(rawValue: "PGLVideoSourceStateChanged")
 
@@ -52,17 +53,21 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
 //    var statusObserver: NSKeyValueObservation?
     var cancellables = [AnyCancellable]()
 
-    var playVideoToken: (any NSObjectProtocol)?
-    var stopVideoToken: (any NSObjectProtocol)?
-
     // MARK: Animation pause and jog
     /// the animation is paused or jogging - the player is paused and the frame follows
     /// the item time moved by jogStep instead of the playing clock
     var isAnimationHeld = false
-    /// the player was playing when the animation paused - play again on resume
-    var wasPlayingBeforeHold = false
     /// a jog seek has not finished - later steps are skipped so seeks do not pile up
     var isJogSeeking = false
+
+    /// postVideoAdd counted this player in the PGLRedraw videoCount
+    private var isCountedInRedraw = false
+
+    // MARK: Visibility
+    /// time of the last Renderer frame that asked for this video's image
+    var lastRequestedTime: CFTimeInterval = 0.0
+    /// the video is in the displayed image - PGLVideoMgr #updatePlayback plays it
+    var isVisible = false
 
     var imageOrientation = PGLDevicePosition()
     // Not lazy: imageOrientation is populated asynchronously from getVideoPreferredTransform
@@ -82,15 +87,10 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
 
     func releaseVars() {
 
-        postVideoRemove()
         videoMgr?.removeVideoAsset(oldVideo: self)
-        
-        if playVideoToken != nil {
-            NotificationCenter.default.removeObserver(playVideoToken!)
-        }
-        if stopVideoToken != nil {
-            NotificationCenter.default.removeObserver(stopVideoToken!)
-        }
+            // posts the PGLRedraw video count decrement
+        postVideoRemove()
+            // not registered (videoMgr reset) but still counted
         if videoPlayer != nil {
             NSLog("PGLAssetVideoPlayer releaseVars video")
             videoPlayer?.isMuted = true
@@ -237,10 +237,7 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
                                         // move displayLink
 
                                     self.setUpReadyToPlay()
-
-                                    // now trigger the listner in readyToPlay to play
-                                    let notification = Notification(name: PGLPlayVideo)
-                                    NotificationCenter.default.post(name: notification.name, object: self, userInfo: [ : ])
+                                        // PGLVideoMgr #updatePlayback plays it when it is displayed
 
                       case .failed:
                         // A failure while loading media occurred.
@@ -297,6 +294,14 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
 
     //MARK: Output Video
     func imageFrom() -> CIImage? {
+        if PGLAnimationClock.shared.isRenderingFrame {
+            // a Renderer frame shows this video - thumbnails and other evaluations do not count
+            lastRequestedTime = CACurrentMediaTime()
+        }
+        if videoMgr == nil && videoPlayer?.status == .readyToPlay {
+            // the PGLVideoMgr was reset (releaseTopStack) and the video shows again
+            registerWithVideoMgr()
+        }
         if videoPlayer != nil {
              if videoPlayer?.status ==  .readyToPlay  {
                     /// set the videoCIFrame from the pixelBuffer
@@ -351,18 +356,27 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
     func holdForAnimationPause() {
         if isAnimationHeld { return }
         isAnimationHeld = true
-        wasPlayingBeforeHold = (videoPlayer?.rate ?? 0) != 0
         videoPlayer?.pause()
     }
 
-    /// the animation runs again - play if the player was playing
+    /// the animation runs again - PGLVideoMgr #updatePlayback plays the displayed videos
     func resumeFromAnimationPause() {
-        if !isAnimationHeld { return }
         isAnimationHeld = false
-        if wasPlayingBeforeHold {
-            videoPlayer?.play()
+    }
+
+    /// play or pause from PGLVideoMgr #updatePlayback.
+    /// Play continues from the paused point - no seek
+    func setPlaying(_ shouldPlay: Bool) {
+        guard let player = videoPlayer, player.status == .readyToPlay
+            else { return }
+        if shouldPlay {
+            if player.rate == 0 {
+                player.isMuted = true
+                player.play()
+            }
+        } else if player.rate != 0 {
+            player.pause()
         }
-        wasPlayingBeforeHold = false
     }
 
     /// true if the current item can show earlier frames
@@ -408,51 +422,37 @@ class PGLAssetVideoPlayer: Equatable, Hashable {
     //MARK: Notifications
 
     func setUpReadyToPlay() {
-
-        let center = NotificationCenter.default
-        let mainQueue = OperationQueue.main
-
-        // now listen for the play command
-        playVideoToken = center.addObserver(
-            forName: PGLPlayVideo,
-            object: nil,
-            queue: mainQueue) {[weak self] notification in
-                MainActor.assumeIsolated( {
-                    NSLog("PGLAssetVideoPlayer setUpReadyToPlay notification PGLPlayVideo handler triggered")
-                    if self?.videoPlayer?.status == .readyToPlay {
-                            // one player may be starting while a current one is running
-
-                        self?.videoPlayer?.isMuted = true
-                                // false
-                        if self?.isAnimationHeld ?? false {
-                            // the animation is paused - play on resume
-                            self?.wasPlayingBeforeHold = true
-                        } else {
-                            self?.videoPlayer?.play()
-                        }
-//                        Logger(subsystem: LogSubsystem, category: LogNavigation).info(("\( String(describing: self.debugDescription) + " PLAYING") "))
-                        self?.postVideoAdd()
-                            // notify PGLRedraw videoSourceStateChange +1
-                    }
-                })
-            }
-//        NSLog("PGLAssetVideoPlayer setUpReadyToPlay calls #postVideoLoaded")
+        NSLog("PGLAssetVideoPlayer setUpReadyToPlay registers with the PGLVideoMgr")
+        registerWithVideoMgr()
         postVideoLoaded()
     }
 
+    /// join the app PGLVideoMgr - it counts the video for PGLRedraw and plays it when displayed
+    func registerWithVideoMgr() {
+        guard let appVideoMgr = (UIApplication.shared.delegate as? AppDelegate)?.appStack.videoMgr
+            else { return }
+        appVideoMgr.addVideoAsset(newVideo: self)
+    }
+
     
-        ///  notify the imageController to show the play  button.
+        ///  notify the imageController to close the waiting indicator
     func postVideoLoaded() {
         let loadButtonNotification = Notification(name:PGLVideoLoaded)
         NotificationCenter.default.post(name: loadButtonNotification.name, object: self, userInfo: [ : ])
     }
 
     func postVideoAdd() {
+        // count each player once
+        if isCountedInRedraw { return }
+        isCountedInRedraw = true
         let updateNotification = Notification(name:PGLVideoSourceStateChanged)
         NotificationCenter.default.post(name: updateNotification.name, object: nil, userInfo: ["videoSourceStateChange" : +1 ])
     }
 
     func postVideoRemove() {
+        // a player released before it played was never counted
+        if !isCountedInRedraw { return }
+        isCountedInRedraw = false
         let updateNotification = Notification(name:PGLVideoSourceStateChanged)
         NotificationCenter.default.post(name: updateNotification.name, object: nil, userInfo: ["videoSourceStateChange" : -1 ])
     }

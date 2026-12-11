@@ -148,9 +148,10 @@ class PGLFilterAttribute {
     var inputCollection: PGLImageList? {
     // more general either ImageList or FilterList  why not incrment a set of filters too?
         didSet {
-            if oldValue != nil {
-                oldValue?.releaseVars()
-
+            // the picker sets the same list twice (PGLImageListPicker then #setUserPick) -
+            // releasing it would tear down the new list's video players before they play
+            if let oldValue, oldValue !== inputCollection {
+                oldValue.releaseVars()
             }
         }
     }

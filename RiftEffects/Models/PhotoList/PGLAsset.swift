@@ -371,4 +371,13 @@ class PGLAsset: Hashable, Equatable, Identifiable {
 
     }
 
+    /// create the video player on the first request for this video's frames.
+    /// Covers picked, loaded and cloned lists, and a player dropped by #releaseVars
+    /// of another list sharing this asset
+    @MainActor func requestVideoIfNeeded() {
+        if isVideo() && assetVideo == nil {
+            requestVideo()
+        }
+    }
+
 }

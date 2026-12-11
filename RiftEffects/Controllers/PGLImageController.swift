@@ -1309,11 +1309,7 @@ class PGLImageController: PGLCommonController, UIDynamicAnimatorDelegate, UINavi
             
             Logger(subsystem: LogSubsystem, category: LogNavigation).info("\( String(describing: self) + " notificationBlock PGLVideoLoaded") " )
 
-                    if let theAssetPlayer = myUpdate.object as? PGLAssetVideoPlayer {
-                        self?.appStack.setupVideoPlayer(newVideo: theAssetPlayer, controller: self)
-
-                    NSLog("\(String(describing: self?.description)) PGLVideoLoaded ran addVideoControls")
-                } 
+                // the player registered with the appStack.videoMgr - see PGLAssetVideoPlayer #setUpReadyToPlay
                 if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
                     appDelegate.closeWaitingIndicator()
                 }

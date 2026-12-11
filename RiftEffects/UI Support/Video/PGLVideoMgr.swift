@@ -9,10 +9,15 @@
 import Foundation
 import UIKit
 
-///  coordinate PGLAssetVideoPlayer and play control buttons in mulitple PGLImageControllers
-///   a playButton starts/stopss all videos.
+///  coordinate PGLAssetVideoPlayer and play control buttons in mulitple PGLImageControllers.
+///  A video plays while it is in the displayed image - see #updatePlayback(frameStart:).
+///  The animation pause button holds all videos.
 @MainActor
 class PGLVideoMgr {
+    /// a video not asked for by a Renderer frame for this long is off screen and pauses.
+    /// Covers the frames between an image list increment and the next request
+    static let visibleGracePeriod: CFTimeInterval = 0.5
+
     var videoAssets =  Set<PGLAssetVideoPlayer>()
     var startStopButtons =  [PGLImageController : UIButton]()
     var videoState: VideoSourceState = .None
@@ -43,31 +48,33 @@ class PGLVideoMgr {
         return !videoAssets.isEmpty
     }
 
+    /// a player is ready - count it for PGLRedraw (shows the pause/go button).
+    /// It plays on the next #updatePlayback if a frame displays it
     func addVideoAsset(newVideo: PGLAssetVideoPlayer) {
         let (isNewSetMember, _ ) = videoAssets.insert(newVideo)
-        if isNewSetMember {newVideo.videoMgr = self }
+        if !isNewSetMember { return }
+        newVideo.videoMgr = self
+        newVideo.postVideoAdd()
         if isAnimationHeld {
             newVideo.holdForAnimationPause()
         }
-
     }
 
-    func stopForLoad() {
-        // if videos are running stop until new video
-        // adds the video btn and user clicks play
-        // then all players will be in sync of same state
-        // assumes new video is not yet in the
-        // videoAssets
-        // caller removed.. does not affect the common start stop for a 2nd video
-        // see AppStack.setUpVideoPlayer caller
-        for aVideoAsset  in videoAssets {
-            if let thePlayer = aVideoAsset.videoPlayer {
-                thePlayer.pause()
-                thePlayer.isMuted = true
+    /// Renderer calls after each drawn frame. Videos the frame asked for are visible;
+    /// a video not asked for within visibleGracePeriod is not. While the animation is
+    /// held no frame steps the image lists, so visibility only grows until it runs again.
+    /// Visible videos play (continuing from the paused point), the others pause.
+    func updatePlayback(frameStart: CFTimeInterval) {
+        let now = CACurrentMediaTime()
+        for aVideoAsset in videoAssets {
+            if aVideoAsset.lastRequestedTime >= frameStart {
+                aVideoAsset.isVisible = true
+            } else if !isAnimationHeld
+                        && (now - aVideoAsset.lastRequestedTime) > PGLVideoMgr.visibleGracePeriod {
+                aVideoAsset.isVisible = false
             }
+            aVideoAsset.setPlaying(aVideoAsset.isVisible && !isAnimationHeld)
         }
-//        setStartStop(newState: .Pause)
-
     }
 
     // MARK: Animation pause and jog
@@ -84,21 +91,24 @@ class PGLVideoMgr {
         }
     }
 
-    /// a jog wheel step - every video moves 1/60 second together
+    /// a jog wheel step - every displayed video moves 1/60 second together
     func jogStep(_ direction: PGLStepDirection, fast: Bool) {
-        for aVideoAsset in videoAssets {
+        for aVideoAsset in videoAssets where aVideoAsset.isVisible {
             aVideoAsset.jogStep(direction, fast: fast)
         }
     }
 
-    /// false if a video can not show earlier frames - the jog wheel backward half is disabled
+    /// false if a displayed video can not show earlier frames - the jog wheel backward half is disabled
     func canStepBackward() -> Bool {
-        return videoAssets.allSatisfy { $0.canStepBackward() }
+        return videoAssets.filter { $0.isVisible }.allSatisfy { $0.canStepBackward() }
     }
 
     func removeVideoAsset(oldVideo: PGLAssetVideoPlayer) {
         videoAssets.remove(oldVideo)
         oldVideo.videoMgr = nil
+        oldVideo.setPlaying(false)
+        oldVideo.isVisible = false
+        oldVideo.postVideoRemove()
         //startStopButtons not removed here.. controller
         // may have multiple videoAssets
 

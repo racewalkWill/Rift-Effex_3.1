@@ -155,27 +155,7 @@ class PGLAppStack {
 
 //    var videoState: VideoSourceState = .None
 
-    func setupVideoPlayer(newVideo: PGLAssetVideoPlayer, controller: PGLImageController?) {
-        guard let theImageController = controller
-            else { return }
-
-        videoMgr.stopForLoad()
-
-        addVideoAsset(newVideo: newVideo)
-            // maybe another video is already running or loaded
-
-        addVideoBtn(toController: theImageController)
-
-    }
-    func addVideoBtn(toController: PGLImageController?) {
-        guard let newImageController = toController
-        else { return }
-        videoMgr.addStartStopButton(imageController: newImageController)
-    }
-
-    func addVideoAsset(newVideo:PGLAssetVideoPlayer) {
-        videoMgr.addVideoAsset(newVideo: newVideo)
-    }
+    // a ready PGLAssetVideoPlayer registers itself with the videoMgr - see #registerWithVideoMgr
 
     func setVideoBtnIsHidden(hide: Bool) {
 
