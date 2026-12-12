@@ -374,7 +374,9 @@ class PGLFilterAttributeVector: PGLFilterAttribute {
     /// and writes it into the actual CIFilter.
     func pushToFilter(mapping: PGLParmMapping) {
         guard let canvasVector, attributeName != nil else { return }
-        let renderVector = mapping.toRender(canvasVector)
+        let renderVector = (attributeType == AttrType.Offset.rawValue)
+            ? mapping.toRender(offset: canvasVector)   // a delta - scale only, no reference origin
+            : mapping.toRender(canvasVector)
         aSourceFilter?.setVectorValue(newValue: renderVector, keyName: attributeName!)
         appliedMapping = mapping
     }

@@ -28,9 +28,18 @@ class PGLFilterAttributeNumber: PGLFilterAttribute {
 
     }
 
-    /// Distance parms are pixel lengths - kept in canvas units and scaled to the render size
+    /// Distance parms are pixel lengths - kept in canvas units and scaled to the render size.
+    /// Core Image also tags some unit 0...1 values as Distance (CICMYKHalftone inputSharpness,
+    /// CIPageCurlWithShadowTransition inputShadowSize/inputShadowAmount, rounded rectangle
+    /// generators inputSmoothness). Those have a slider max of 1 and must not scale - in full
+    /// screen the larger fit pushed CMYK sharpness above 1 and the halftone output went black.
     func usesCanvasDistance() -> Bool {
-        return attributeType == AttrType.Distance.rawValue
+        guard attributeType == AttrType.Distance.rawValue
+            else { return false }
+        if let sliderMaxValue, sliderMaxValue <= 1.0 {
+            return false // a unit value, not a pixel length
+        }
+        return true
     }
 
     override func set(_ value: Any) {

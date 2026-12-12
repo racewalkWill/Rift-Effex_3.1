@@ -142,6 +142,15 @@ struct PGLParmMapping: Equatable {
         }
     }
 
+    /// canvas offset (a delta such as CINinePartTiled inputGrowAmount) -> render pixels.
+    /// Scale only, per axis like a point - an offset must not pick up the reference rect
+    /// origin, or its value changes with where the image sits in the view (two-column vs full screen).
+    @MainActor
+    func toRender(offset vector: CIVector) -> CIVector {
+        let transform = canvasToRender()
+        return CIVector(x: vector.x * transform.a, y: vector.y * transform.d)
+    }
+
     @MainActor
     func toRender(distance: CGFloat) -> CGFloat {
         return distance * distanceScale()
