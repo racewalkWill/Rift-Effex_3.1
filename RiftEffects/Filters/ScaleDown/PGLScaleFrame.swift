@@ -24,7 +24,10 @@ class PGLScaleDownFrame: PGLSourceFilter,  PGLCenterPoint {
     // position only if the centerPoint is changed by the user
 
     var shouldMoveCenter = false
-    let opaqueBackground: CIImage = CIImage.black // CIImage.clear
+    let opaqueBackground: CIImage = CIImage.clear //  CIImage.black // CIImage.clear
+    // CIImage.clear is better for multiple 'Source Over' filters in split screen stacks
+    // see example stack 'split dissolve 2'
+//    let opaqueBackground: CIImage = CIImage.black
     var addBackground: Bool = true
 
     /// The coordinate space `centerPoint` is expressed in. PGLScaleDownFrame has two roles:

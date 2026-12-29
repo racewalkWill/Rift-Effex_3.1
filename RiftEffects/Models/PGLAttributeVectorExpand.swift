@@ -36,7 +36,9 @@ class PGLAttributeVectorExpand: PGLFilterAttributeVector {
 
                 let scaledVectorValue = scaleVector(inputVector: newVectorValue, scaleBy: upScaler, invertScale: true)
 
-                aSourceFilter?.setVectorValue(newValue: PGLAttributeVectorExpand.clampedUnit(scaledVectorValue), keyName: attributeName!)
+                // not clamped - stacks saved before R306 have points outside 0...1 and their
+                // look depends on them. A marker drag is clamped in #mapPoint2Vector.
+                aSourceFilter?.setVectorValue(newValue: scaledVectorValue, keyName: attributeName!)
                 parmInputState = .inputValueSet
             }
         }
@@ -55,7 +57,8 @@ class PGLAttributeVectorExpand: PGLFilterAttributeVector {
 
     // MARK: unit range
 
-    /// Tone curve points are input/output levels - keep both in 0...1
+    /// Tone curve points are input/output levels - a marker drag keeps both in 0...1.
+    /// Loaded and programmatic values are not clamped (see #set and #canvasValue(fromStored:))
     static func clampedUnit(_ vector: CIVector) -> CIVector {
         return CIVector(x: min(max(vector.x, 0.0), 1.0),
                         y: min(max(vector.y, 0.0), 1.0))
@@ -113,13 +116,40 @@ class PGLAttributeVectorExpand: PGLFilterAttributeVector {
         return scaleVector(inputVector: canvasVector, scaleBy: upScaler, invertScale: true)
     }
 
+    /// The largest stored coordinate of a tone curve in the unit format.
+    /// Unit values are not clamped, so a curve saved before R306 with points outside 0...1
+    /// and saved again as unit values can exceed 1 (about 2.7 in 'The Boat x 3').
+    /// The older formats are unit x 1000 or unit x the render size - their last point alone
+    /// (default 1,1) is in the hundreds or more.
+    static let unitFormatLimit: CGFloat = 10.0
+
+    /// The largest stored coordinate of all the points of this attribute's tone curve.
+    /// The format is decided per filter - one point of an old save can be small
+    /// (a point near 0,0) and still be in the scaled format.
+    func storedCurveMagnitude(including storedVector: CIVector) -> CGFloat {
+        var largest = max(abs(storedVector.x), abs(storedVector.y))
+        let storedValues = storedParmValue?.storedFilter?.values?.allObjects ?? [Any]()
+        for aValue in storedValues {
+            guard let aPoint = aValue as? CDAttributeVector
+                else { continue }
+            if let x = aPoint.vectorX {
+                largest = max(largest, abs(CGFloat(truncating: x)))
+            }
+            if let y = aPoint.vectorY {
+                largest = max(largest, abs(CGFloat(truncating: y)))
+            }
+        }
+        return largest
+    }
+
     /// Decodes the three saved formats to a canvas value for set(_:).
-    ///     values <= 2 are the current unit format
+    ///     all points of the curve <= unitFormatLimit - the current unit format
     ///     stack modified before release 4.1 - unit x 1000
     ///     otherwise unit x the stack's saved render size (globalSizeWidth/Height)
+    /// Not clamped - the saved look is kept, see 'The Boat x 3'.
     override func canvasValue(fromStored storedVector: CIVector) -> CIVector {
         var unitVector: CIVector
-        if max(abs(storedVector.x), abs(storedVector.y)) <= 2.0 {
+        if storedCurveMagnitude(including: storedVector) <= PGLAttributeVectorExpand.unitFormatLimit {
             unitVector = storedVector
         } else {
             let cdStack = storedParmValue?.storedFilter?.stack
@@ -132,7 +162,7 @@ class PGLAttributeVectorExpand: PGLFilterAttributeVector {
                 unitVector = scaleVector(inputVector: storedVector, scaleBy: upScaler, invertScale: true)
             }
         }
-        return scaleVector(inputVector: PGLAttributeVectorExpand.clampedUnit(unitVector), scaleBy: upScaler, invertScale: false)
+        return scaleVector(inputVector: unitVector, scaleBy: upScaler, invertScale: false)
     }
 
 }
