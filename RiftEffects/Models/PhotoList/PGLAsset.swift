@@ -325,6 +325,11 @@ class PGLAsset: Hashable, Equatable, Identifiable {
         return !imageNotAvailable()
     }
 
+    /// true while a library request for the image is in flight
+    func isAwaitingImage() -> Bool {
+        return imageNotAvailable() && imageRequestID != nil
+    }
+
     /// true if there is no image and no request for one - a released asset
     /// (see #releaseCachedImages) needs a new #startImageRequestTask.
     /// Transient picker images have no request ID so never answer true
@@ -355,6 +360,34 @@ class PGLAsset: Hashable, Equatable, Identifiable {
     func uiImage() -> UIImage? {
         return thumbnail
 
+    }
+
+    /// Where this image is drawn in `renderSize` - the aspect-fit rect of PGLCenterScaler,
+    /// or the whole render area for a video (PGLImageList #scaleToFrame) and in
+    /// FullScreenAspectFillMode. Uses the loaded image, else the PHAsset pixel size, so it is
+    /// known before the image loads. nil when no size is known yet.
+    @MainActor
+    func fittedRect(renderSize: CGSize) -> CGRect? {
+        let renderRect = CGRect(origin: .zero, size: renderSize)
+        if isVideo() || FullScreenAspectFillMode {
+            return renderRect
+        }
+        var imageSize: CGSize
+        if let loadedExtent = ciImage?.extent, !loadedExtent.isInfinite, !loadedExtent.isEmpty {
+            imageSize = loadedExtent.size
+        } else if let asset, asset.pixelWidth > 0, asset.pixelHeight > 0 {
+            imageSize = CGSize(width: asset.pixelWidth, height: asset.pixelHeight)
+        } else {
+            return nil
+        }
+        guard renderSize.width > 0, renderSize.height > 0 else { return nil }
+        let uniformScale = min(renderSize.width / imageSize.width, renderSize.height / imageSize.height)
+        let fitWidth = imageSize.width * uniformScale
+        let fitHeight = imageSize.height * uniformScale
+        // the same rounded centering as PGLCenterScaler #setAspectFitTransform
+        return CGRect(x: round((renderSize.width - fitWidth) * 0.5),
+                      y: round((renderSize.height - fitHeight) * 0.5),
+                      width: fitWidth, height: fitHeight)
     }
 
 

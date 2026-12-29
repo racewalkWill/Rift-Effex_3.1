@@ -19,6 +19,11 @@ class PGLKenBurnsFilter: PGLTransitionFilter {
         // alternate between with preset vary on pan, zoom
         // only increment imageList when offscreen
 
+    /// the images are the zoomed pan outputs, not the list photos - no fixed stage
+    override var usesTransitionStage: Bool {
+        return false
+    }
+
     override class func displayName() -> String? {
         return NSLocalizedString("Ken Burns Dissolve", comment: "Ken Burns Dissolve filter display name")
     }

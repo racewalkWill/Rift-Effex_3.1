@@ -50,8 +50,12 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
     var imageAssets = [PGLAsset]() {
         didSet {
             recacheAssetIDs()
+            stageRectCache = nil
         }
     }
+
+    /// #stageRect for one render size and fill mode
+    private var stageRectCache: (renderSize: CGSize, aspectFill: Bool, rect: CGRect)?
 
         /// local URL for loaded video
     var localVideosURL = [String : URL]() // assetID  as key
@@ -268,6 +272,30 @@ class PGLImageList: @preconcurrency CustomStringConvertible {
     func hasImageStack() -> Bool {
         // will return image from the stack instead of the objects
         return inputStack != nil
+    }
+
+    /// The union of the rects where the images of the list are drawn - one rect for the
+    /// whole list, so a transition playing the list keeps its parms and its output extent
+    /// fixed (see PGLSourceFilter #transitionStageRect). A list of one image shape answers
+    /// that shape's rect. nil while an image size is unknown or for an image stack.
+    @MainActor
+    func stageRect() -> CGRect? {
+        if hasImageStack() || imageAssets.isEmpty { return nil }
+        let renderSize = RenderTargetSize
+        if let stageRectCache, stageRectCache.renderSize == renderSize,
+           stageRectCache.aspectFill == FullScreenAspectFillMode {
+            return stageRectCache.rect
+        }
+        var stage: CGRect?
+        for anAsset in imageAssets {
+            guard let assetRect = anAsset.fittedRect(renderSize: renderSize)
+                else { return nil } // a picker-only image not loaded yet - not cached
+            stage = stage?.union(assetRect) ?? assetRect
+        }
+        if let stage {
+            stageRectCache = (renderSize: renderSize, aspectFill: FullScreenAspectFillMode, rect: stage)
+        }
+        return stage
     }
 
     func isSingular() -> Bool {

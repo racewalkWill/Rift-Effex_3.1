@@ -589,14 +589,20 @@ required init?(filter: String, position: PGLFilterCategoryIndex) {
 
     /// The rect this filter's point and Distance parms map onto, and the reference this
     /// filter passes to the next filter in the stack.
-    /// The main input's rect; a transition (input + target + inputTime) blends the input
-    /// and target rects by inputTime. The transitions swap only the image whose weight is
-    /// zero (input at time 1, target at time 0) so the blend does not jump at a swap.
+    /// The main input's rect; a transition (input + target + inputTime) answers its
+    /// #transitionStageRect, or when that is not known blends the input and target rects by
+    /// inputTime. The transitions swap only the image whose weight is zero (input at time 1,
+    /// target at time 0) so the blend does not jump at a swap.
     func parmReferenceRect() -> CGRect? {
         let inputRect = imageReferenceRects[kCIInputImageKey]
         guard localFilter.inputKeys.contains(kCIInputTargetImageKey),
-              localFilter.inputKeys.contains(kCIInputTimeKey),
-              let targetRect = imageReferenceRects[kCIInputTargetImageKey]
+              localFilter.inputKeys.contains(kCIInputTimeKey)
+            else { return inputRect }
+        if let stageRect = transitionStageRect() {
+            // one rect for the whole cycle - photos of other shapes do not move the parms
+            return stageRect
+        }
+        guard let targetRect = imageReferenceRects[kCIInputTargetImageKey]
             else { return inputRect }
         guard let inputRect else { return targetRect }
         let time = CGFloat((localFilter.value(forKey: kCIInputTimeKey) as? NSNumber)?.doubleValue ?? 0.0)
@@ -606,6 +612,31 @@ required init?(filter: String, position: PGLFilterCategoryIndex) {
                       y: blend(inputRect.minY, targetRect.minY),
                       width: blend(inputRect.width, targetRect.width),
                       height: blend(inputRect.height, targetRect.height))
+    }
+
+    /// true for transitions that play image lists - PGLTransitionFilter. Subclasses that set
+    /// their own images (Ken Burns, face features, sequence dissolve) answer false.
+    var usesTransitionStage: Bool {
+        return false
+    }
+
+    /// The union of the stages of the input and target images (PGLFilterAttributeImage
+    /// #stageRect) - the rect a transition's parms map onto and its output is padded to for
+    /// the whole cycle. Blending the two current rects instead moved downstream parms (a
+    /// Droste after a Dissolve rotated) and CIDissolveTransition's output extent steps from
+    /// one image to the union near inputTime 0 and 1, which made a Droste jump.
+    /// nil when either input has no known stage - #parmReferenceRect then blends.
+    func transitionStageRect() -> CGRect? {
+        guard usesTransitionStage else { return nil }
+        var stage: CGRect?
+        for anImageKey in [kCIInputImageKey, kCIInputTargetImageKey] {
+            guard let imageParm = attribute(nameKey: anImageKey) as? PGLFilterAttributeImage,
+                  let parmStage = imageParm.stageRect(),
+                  !parmStage.isInfinite, !parmStage.isEmpty
+                else { return nil }
+            stage = stage?.union(parmStage) ?? parmStage
+        }
+        return stage
     }
 
     func parmMapping() -> PGLParmMapping {

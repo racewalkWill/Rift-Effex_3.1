@@ -20,6 +20,11 @@ import os
 
 class PGLSequenceDissolve: PGLTransitionFilter {
 
+    /// the images are the child filter outputs - no fixed stage
+    override var usesTransitionStage: Bool {
+        return false
+    }
+
 
     weak var sequenceFilter: PGLSequencedFilters?
         // weak: the parent sequence filter may be released before this wrapper

@@ -15,6 +15,11 @@ import os
 
 class PGLFeatureTransitionFilter: PGLTransitionFilter {
 
+    /// the images are detected feature crops, not the list photos - no fixed stage
+    override var usesTransitionStage: Bool {
+        return false
+    }
+
 //    var detectorFilter = ((PGLFilterDescriptor(kPFaceFilter,PGLDetector.self)?.pglSourceFilter() ) as! PGLDetector)
     var detectorFilter: (any PGLDetection)?
         // note that superclass PGLSourceFilter has array of detectors.. this should be the first one???

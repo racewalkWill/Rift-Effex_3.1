@@ -410,6 +410,24 @@ class PGLFilterAttributeImage: PGLFilterAttribute {
         }
     }
 
+    /// The rect that holds every image this input shows - used by a transition so its parms
+    /// and output extent stay fixed while its lists play (PGLSourceFilter #transitionStageRect).
+    /// An image list answers the union of its images, a child stack where its output is drawn,
+    /// an output link the source filter's reference and an image link its master's stage.
+    /// nil when it is not known (no input, or a list image size not known yet).
+    func stageRect() -> CGRect? {
+        if let outputMaster = linkMaster as? PGLFilterAttributeOutput {
+            return outputMaster.aSourceFilter?.outputReferenceRect()
+        }
+        if let imageMaster = linkMaster as? PGLFilterAttributeImage {
+            return imageMaster.stageRect()
+        }
+        if let childStack = childStackForReference() {
+            return childStack.outputReferenceRect
+        }
+        return inputCollection?.stageRect()
+    }
+
     /// the last linked filter output written to this target - skips a rewrite of the same image
     private weak var lastLinkedOutput: CIImage?
 

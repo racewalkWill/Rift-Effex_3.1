@@ -50,6 +50,48 @@ class PGLTransitionFilter: PGLRectangleFilter {
             return ciOutput
         }
 
+    override var usesTransitionStage: Bool {
+        return true
+    }
+
+    /// a clear image for #outputImageBasic padding
+    static let clearPadImage = CIImage(color: CIColor(red: 0, green: 0, blue: 0, alpha: 0))
+
+    /// The output padded with clear to the #transitionStageRect, so its extent stays the same
+    /// for the whole cycle. CIDissolveTransition answers only the visible image's extent near
+    /// inputTime 0 and 1 and the union of both images between. CIDroste on iOS draws from its
+    /// input extent, so a Droste after a Dissolve jumped at each step.
+    override func outputImageBasic() -> CIImage? {
+        let output = super.outputImageBasic()
+        guard let output, !output.extent.isInfinite, !output.extent.isEmpty,
+              let stage = transitionStageRect()
+            else { return output }
+        return output.composited(over: PGLTransitionFilter.clearPadImage.cropped(to: stage))
+    }
+
+    /// true while the input or target shows no image yet and the photo of its list position
+    /// is still loading (a stack load). The transition holds so the lists do not increment
+    /// ahead of the images it shows - two bounces at load moved a list two photos on, and the
+    /// layout pass later swapped in that photo while it was visible.
+    /// A photo that is not requested or did not load does not hold the transition.
+    func isWaitingForListImages() -> Bool {
+        for anImageKey in [kCIInputImageKey, kCIInputTargetImageKey] {
+            guard let imageParm = attribute(nameKey: anImageKey),
+                  !imageParm.isLinkTarget,
+                  imageParm.inputStack == nil,
+                  let imageList = imageParm.inputCollection,
+                  !imageList.hasImageStack(),
+                  imageList.imageAssets.indices.contains(imageList.position)
+                else { continue }
+            let shownImage = localFilter.value(forKey: anImageKey) as? CIImage
+            if (shownImage?.extent.isEmpty ?? true)
+                && imageList.imageAssets[imageList.position].isAwaitingImage() {
+                return true
+            }
+        }
+        return false
+    }
+
     override func addFilterStepTime() {
         // PGLTransitionFilters do not increment or send time to the
         // detectors.. They are incrementing imageList inputs
@@ -66,6 +108,10 @@ class PGLTransitionFilter: PGLRectangleFilter {
                 return
             case .forward:
                 break
+        }
+        if isWaitingForListImages() {
+            // a stack load - a bounce now would increment a list before its image shows
+            return
         }
         for parm in animationAttributes {
             parm.addAnimationStepTime(direction: .forward)
