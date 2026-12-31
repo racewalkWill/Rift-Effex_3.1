@@ -524,7 +524,11 @@ class PGLFilterAttributeVector: PGLFilterAttribute {
          if vectorLength <=  0 { return } // end point for vectorlength must be set first
 
          let framesPerSec: Float = 60.0 // later read actual framerate from UI
+         let oldTotalFrames = varyTotalFrames
          varyTotalFrames = Int(framesPerSec * lengthSeconds)
+         rescaleVaryStepCounter(fromTotalFrames: oldTotalFrames)
+            // vector position is varyStepCounter / varyTotalFrames - keep the point where it is
+            // incrementDirection is not touched so the sweep direction continues
 
 
      }

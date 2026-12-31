@@ -593,7 +593,20 @@ class PGLSelectParmController: PGLCommonController,
         // timer slider is enabled when the cell is selected
         // see DidSelectRowAt for the TimerSliderUI case where it is enable
 
-        if let target = appStack.targetAttribute {
+        // resolve the target from the slider's own cell like parmSwitchChange -
+        // a reused cell can keep an enabled slider while appStack.targetAttribute
+        // points at a different (or the parent) row
+        var responder: UIResponder? = sender
+        while let nextResponder = responder, !(nextResponder is UITableViewCell) {
+            responder = nextResponder.next
+        }
+        var cellAttribute: PGLFilterAttribute?
+        if let cell = responder as? UITableViewCell,
+           let indexPath = parmsTableView.indexPath(for: cell) {
+            cellAttribute = getTappedAttribute(indexPath: indexPath)
+        }
+
+        if let target = cellAttribute ?? appStack.targetAttribute {
 
             target.uiIndexTag = Int(sender.tag)
                 // multiple controls for attribute distinguished by tag

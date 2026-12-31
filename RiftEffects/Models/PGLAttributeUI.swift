@@ -438,8 +438,26 @@ class PGLTimerRateAttributeUI: PGLFilterAttribute {
     
 
     override  func getValue() -> Any? {
-        // remove obsolete?
-        return timerParent?.getTimerDt() ?? defaultDt
+        // the slider value is seconds per sweep - not the per frame attributeValueDelta
+        return varyLengthSeconds() ?? Float(defaultDt)
+    }
+
+    /// seconds per sweep last set on the parent by setAnimationTimerDt(lengthSeconds:)
+    /// setAnimationTimerDt stores lengthSeconds as varyTotalFrames at 60 frames per sec
+    func varyLengthSeconds() -> Float? {
+        guard let parent = timerParent, parent.hasAnimation()
+            else { return nil }
+        return Float(parent.varyTotalFrames) / 60.0
+    }
+
+    override func setUICellDescription(_ uiCell: UITableViewCell) {
+        super.setUICellDescription(uiCell)
+        // cells are reused and nothing else sets the slider -
+        // show the parent's current rate, not the storyboard default or a stale reused value
+        if let sliderCell = uiCell as? PGLTableCellSlider,
+           let seconds = getValue() as? Float {
+            sliderCell.sliderControl.value = seconds
+        }
     }
 
     override func okActionToSetValue() -> Bool {

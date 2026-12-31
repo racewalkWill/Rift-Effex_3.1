@@ -690,6 +690,8 @@ extension PGLSourceFilter {
         for aParm in nonImageParms() {
           aParm.storedParmValue = moContext.rehome(aParm.storedParmValue)
           aParm.storeParmValue(moContext: moContext)
+          aParm.storeVaryRate()
+            // existing rows also need the current vary rate - not just new inserts
 
         }
         // storedFilter?.values = parmValues
@@ -1566,14 +1568,25 @@ extension PGLFilterAttribute {
             // creates relation of many to 1 from the many side.
             // storedFilter may have many parmValues
 
-        // store the vary rate values
-        if let theVaryDelta = attributeValueDelta
-            { parmValue.attributeValueDelta = ((theVaryDelta) as NSNumber) }
-        else { parmValue.attributeValueDelta = nil}
-        parmValue.varyStepCounter = Int64(varyStepCounter)
-        parmValue.varyTotalFrames = Int64(varyTotalFrames)
+        storeVaryRate()
+    }
 
-        
+    /// copy the vary rate values into the stored parm value.
+    /// Runs on every save (PGLSourceFilter.storeParmValue) - setCDParmValueRelation only
+    /// runs when a new row is inserted, so a re-save of a loaded stack kept the old
+    /// rate (and a cancelled Vary) in the existing row
+    @objc func storeVaryRate() {
+        guard let parmValue = storedParmValue
+            else { return }
+        // assign only on change - an unchanged row should not be dirtied
+        // (each dirty row is another CloudKit upload)
+        let newDelta = attributeValueDelta.map { $0 as NSNumber }
+        if parmValue.attributeValueDelta != newDelta
+            { parmValue.attributeValueDelta = newDelta }
+        if parmValue.varyStepCounter != Int64(varyStepCounter)
+            { parmValue.varyStepCounter = Int64(varyStepCounter) }
+        if parmValue.varyTotalFrames != Int64(varyTotalFrames)
+            { parmValue.varyTotalFrames = Int64(varyTotalFrames) }
     }
 
     // MARK: parm link rows

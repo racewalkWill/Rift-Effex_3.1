@@ -866,6 +866,7 @@ class PGLFilterAttribute {
         // set the variationStep value
         // set the attributeValueDelta for change in each stop
         let framesPerSec: Float = 60.0 // later read actual framerate from UI
+        let oldTotalFrames = varyTotalFrames
         varyTotalFrames = Int(framesPerSec * lengthSeconds)
 
         let attributeValueRange = (sliderMaxValue ?? 100.0) - (sliderMinValue ?? 0.0)
@@ -874,8 +875,12 @@ class PGLFilterAttribute {
             // for total frames to increment to value
         if (varyTotalFrames > 0 ) // check for zero division nan
         {
-            attributeValueDelta = attributeValueRange / Float(varyTotalFrames)
+            // a rate change on a running animation keeps its current direction -
+            // a parm sweeping backward (negative delta) continues backward
+            let direction: Float = (attributeValueDelta ?? 0.0) < 0.0 ? -1.0 : 1.0
+            attributeValueDelta = direction * attributeValueRange / Float(varyTotalFrames)
             // hasAnimation is now true with value in attributeValueDelta
+            rescaleVaryStepCounter(fromTotalFrames: oldTotalFrames)
         }
         else { attributeValueDelta = 0.0
                 // keeps animation logic going but no changes in the attribute values
@@ -884,6 +889,16 @@ class PGLFilterAttribute {
         Logger(subsystem: LogSubsystem, category: LogCategory).notice( "#setAnimationTimerDt attributeValueDelta = \(String(describing: self.attributeValueDelta))")
     }
 
+
+    /// keeps the same fraction of the current sweep when varyTotalFrames changes.
+    /// Without this a shorter sweep can leave varyStepCounter past the new varyTotalFrames,
+    /// so the next frame flips the direction (and a vector jumps to a new position)
+    func rescaleVaryStepCounter(fromTotalFrames oldTotalFrames: Int) {
+        guard oldTotalFrames > 0, varyTotalFrames > 0, oldTotalFrames != varyTotalFrames
+            else { return }
+        let sweepFraction = Float(varyStepCounter) / Float(oldTotalFrames)
+        varyStepCounter = Int((sweepFraction * Float(varyTotalFrames)).rounded())
+    }
 
     func getTimerDt() -> Float {
         return attributeValueDelta ?? 0.0
