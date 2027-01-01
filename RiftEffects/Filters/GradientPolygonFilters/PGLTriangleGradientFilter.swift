@@ -23,7 +23,7 @@ let kGradientWidthKey = "inputGradientWidth"
 /// #setVectorValue / #setNumberValue below is the mapping layer that translates a corner
 /// move (or a width change) into the inputPoint0/inputPoint1 of the two CILinearGradients
 /// that meet at that corner.
-class PGLTriangleGradientFilter: PGLSourceFilter, PGLCenterPoint {
+class PGLTriangleGradientFilter: PGLSourceFilter, PGLCenterPoint, PGLGradientWidthOwner {
 
     /// number of sides/corners of the polygon - subclasses override to change the shape
     class var polygonSideCount: Int { return 3 }

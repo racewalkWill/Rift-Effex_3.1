@@ -128,6 +128,13 @@ class PGLFilterCategory {
                     break // out of the for loop
                 }
                 }
+            if answerDescriptor == nil,
+               cdFilterClass == PGLSourceFilter.classStringName(),
+               CIFilterToPGLFilter.LegacyPlainClassFilters.contains(aFilterName),
+               let currentClass = myPGLClassMaps.first {
+                // saved by an older version with the plain class - open in the current class
+                answerDescriptor = PGLFilterDescriptor(aFilterName, currentClass)
+            }
         } else {
             // dissolve with have the nil case as the 'normal'
           answerDescriptor =  PGLFilterDescriptor(aFilterName,nil)

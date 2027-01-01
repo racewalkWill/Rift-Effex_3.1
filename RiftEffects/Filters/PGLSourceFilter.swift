@@ -959,6 +959,13 @@ required init?(filter: String, position: PGLFilterCategoryIndex) {
         stackSizedOutput = nil
     }
 
+    /// the parms written to CDParmValue rows by #storeParmValue and reset by #forceSaveToNewCDVars.
+    /// Subclasses that keep persistence-only parms outside of attributes add them -
+    /// see PGLLinearGradientFilter
+    func persistedParms() -> [PGLFilterAttribute] {
+        return nonImageParms()
+    }
+
      // MARK: input source
     func attribute(nameKey: String) -> PGLFilterAttribute? {
         if let sourceIndex = attributes.firstIndex(where: {$0.attributeName == nameKey})

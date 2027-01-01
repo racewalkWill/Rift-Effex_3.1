@@ -838,7 +838,7 @@ struct DeviceLocalImageList: Codable {
     /// position when saved, not a setting, and PGLFilterAttributeTime #set takes a rate.
     static func applyArchivedValues(_ archived: CIFilter, to source: PGLSourceFilter) -> Set<String> {
         var animationKeys = Set<String>()
-        for anAttribute in source.nonImageParms() {
+        for anAttribute in source.persistedParms() {
             guard let key = anAttribute.attributeName,
                   archived.inputKeys.contains(key),
                   let value = archived.value(forKey: key)
@@ -875,7 +875,7 @@ struct DeviceLocalImageList: Codable {
             guard let savedSize else { return canvasVector }
             return canvasVector.scaledFromCanvas(toRenderSize: savedSize)
         }
-        for anAttribute in source.nonImageParms() {
+        for anAttribute in source.persistedParms() {
             guard let vectorAttribute = anAttribute as? PGLFilterAttributeVector,
                   vectorAttribute.usesCanvasCoordinates(),
                   let cdVector = vectorAttribute.storedParmValue as? CDAttributeVector,

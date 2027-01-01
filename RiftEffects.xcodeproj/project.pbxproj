@@ -80,6 +80,9 @@
 		A3728BBD2BB4DEAE0019761A /* PGLGradientVectorAttribute.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3728BBC2BB4DEAE0019761A /* PGLGradientVectorAttribute.swift */; };
 		A37426BB2B7FD5AB001A5EC7 /* PGLViewControllerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37426BA2B7FD5AB001A5EC7 /* PGLViewControllerExtension.swift */; };
 		A375F25F26DFE47E00721D3A /* PGLStackProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A375F25E26DFE47E00721D3A /* PGLStackProvider.swift */; };
+		A377A63F30E7218E00E23202 /* PGLLinearGradientFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A377A63E30E7218E00E23202 /* PGLLinearGradientFilter.swift */; };
+		A377A64130E721AF00E23202 /* PGLLinearGradientAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A377A64030E721AF00E23202 /* PGLLinearGradientAttributes.swift */; };
+		A377A64330E7222D00E23202 /* PGLLinearGradientFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A377A64230E7222D00E23202 /* PGLLinearGradientFilterTests.swift */; };
 		A37B189B2F7DAF8800B81437 /* PGLPhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37B189A2F7DAF8800B81437 /* PGLPhotoPicker.swift */; };
 		A37B189D2F7DB0A000B81437 /* Image Gallery License.txt in Resources */ = {isa = PBXBuildFile; fileRef = A37B189C2F7DB0A000B81437 /* Image Gallery License.txt */; };
 		A37D23AE2825C27D00EE3723 /* PGLParmImageController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37D23AD2825C27D00EE3723 /* PGLParmImageController.swift */; };
@@ -326,6 +329,9 @@
 		A3728BBC2BB4DEAE0019761A /* PGLGradientVectorAttribute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLGradientVectorAttribute.swift; sourceTree = "<group>"; };
 		A37426BA2B7FD5AB001A5EC7 /* PGLViewControllerExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLViewControllerExtension.swift; sourceTree = "<group>"; };
 		A375F25E26DFE47E00721D3A /* PGLStackProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLStackProvider.swift; sourceTree = "<group>"; };
+		A377A63E30E7218E00E23202 /* PGLLinearGradientFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLLinearGradientFilter.swift; sourceTree = "<group>"; };
+		A377A64030E721AF00E23202 /* PGLLinearGradientAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLLinearGradientAttributes.swift; sourceTree = "<group>"; };
+		A377A64230E7222D00E23202 /* PGLLinearGradientFilterTests.swift */ = {isa = PBXFileReference; path = PGLLinearGradientFilterTests.swift; sourceTree = "<group>"; };
 		A37B189A2F7DAF8800B81437 /* PGLPhotoPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLPhotoPicker.swift; sourceTree = "<group>"; };
 		A37B189C2F7DB0A000B81437 /* Image Gallery License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Image Gallery License.txt"; sourceTree = "<group>"; };
 		A37D23AD2825C27D00EE3723 /* PGLParmImageController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PGLParmImageController.swift; sourceTree = "<group>"; };
@@ -538,6 +544,8 @@
 				A31BF4002BB8B35F00FA1E5F /* PGLCenterPoint.swift */,
 				A367E1C330325AB700EFAA87 /* PGLGradientCornerAttribute.swift */,
 				A367E1C530325ABD00EFAA87 /* PGLGradientWidthAttribute.swift */,
+				A377A63E30E7218E00E23202 /* PGLLinearGradientFilter.swift */,
+				A377A64030E721AF00E23202 /* PGLLinearGradientAttributes.swift */,
 			);
 			path = GradientPolygonFilters;
 			sourceTree = "<group>";
@@ -702,6 +710,7 @@
 				A332E23030C07C78006C4E93 /* PGLToneCurvePointTests.swift */,
 				A332E23230C0AA3D006C4E93 /* PGLMissingPhotoTests.swift */,
 				A3BF479E30C9E5840011DB29 /* PGLAnimationStepTests.swift */,
+				A377A64230E7222D00E23202 /* PGLLinearGradientFilterTests.swift */,
 			);
 			path = RiftEffectsTests;
 			sourceTree = "<group>";
@@ -1160,6 +1169,7 @@
 				A3167D142ED255CF0029FA92 /* PGLWindowSceneDelegate.swift in Sources */,
 				A3BF513B24D32A3400CD5114 /* GridViewCell.swift in Sources */,
 				A3EFC14B2B2372CE00D30A18 /* PGLCameraInterface.swift in Sources */,
+				A377A64130E721AF00E23202 /* PGLLinearGradientAttributes.swift in Sources */,
 				A3BFD99A3099527300B5FAD1 /* PGLLinkPickerSheet.swift in Sources */,
 				A3BF512F24D32A3400CD5114 /* PGLFilterAttribute.swift in Sources */,
 				A3BF50DC24D32A3400CD5114 /* PGLBumpBlend.swift in Sources */,
@@ -1175,6 +1185,7 @@
 				A313B1E22AE3298B007AE850 /* PGLVideo.swift in Sources */,
 				A39F88082A4C7FF2000AE342 /* PGLAppearance.swift in Sources */,
 				A3AF92DF2D400952001E4785 /* PGLFilterAttributeColor.swift in Sources */,
+				A377A63F30E7218E00E23202 /* PGLLinearGradientFilter.swift in Sources */,
 				A3B5A1412922753B003DBE92 /* AAPLShaders.metal in Sources */,
 				A38F9D76250442B800B58F6B /* CVPixelBufferExtension.swift in Sources */,
 				A3BF513924D32A3400CD5114 /* PGLUserAssetSelection.swift in Sources */,
@@ -1276,6 +1287,7 @@
 				A366E9003074366E00937541 /* PGLFilterDeleteTests.swift in Sources */,
 				A3BF515024D32D3400CD5114 /* PGLSourceFilterTests.swift in Sources */,
 				A3FF819D2DBC39F500CD705C /* PGLDataStoreTests.swift in Sources */,
+				A377A64330E7222D00E23202 /* PGLLinearGradientFilterTests.swift in Sources */,
 				A3B85E8E307176DC00815965 /* PGLCloudImportTests.swift in Sources */,
 				A3AEF08E30A0F233006CA7E5 /* PGLInMemoryStore.swift in Sources */,
 				A332E23130C07C78006C4E93 /* PGLToneCurvePointTests.swift in Sources */,

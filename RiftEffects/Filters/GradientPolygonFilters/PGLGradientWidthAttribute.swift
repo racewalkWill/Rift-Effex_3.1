@@ -10,7 +10,14 @@ import Foundation
 import CoreImage
 
 // get/set the shared edge width of the PGLTriangleGradientFilter polygon
+// or the transition width of the PGLLinearGradientFilter
 // value not held in the ciFilter attribute - it is held on the parent filter as gradientWidth
+
+/// filters that hold the gradientWidth for a PGLGradientWidthAttribute
+@MainActor
+protocol PGLGradientWidthOwner: AnyObject {
+    var gradientWidth: CGFloat { get }
+}
 
 class PGLGradientWidthAttribute: PGLFilterAttributeNumber {
 
@@ -22,7 +29,7 @@ class PGLGradientWidthAttribute: PGLFilterAttributeNumber {
     }
 
     override func getValue() -> Any? {
-        if let myParent = self.aSourceFilter as? PGLTriangleGradientFilter {
+        if let myParent = self.aSourceFilter as? PGLGradientWidthOwner {
             return NSNumber(value: Double(myParent.gradientWidth))
         }
         else { return nil }

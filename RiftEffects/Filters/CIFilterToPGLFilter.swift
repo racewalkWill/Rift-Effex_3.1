@@ -41,6 +41,8 @@ class CIFilterToPGLFilter {
             kPCopyOut : [PGLVideoCameraFilter.self],
             kPRandom : [PGLRandomFilterMaker.self ],
             kTriangleGradient : [PGLTriangleGradientFilter.self, PGL4SidedGradientFilter.self],
+            "CILinearGradient" : [PGLLinearGradientFilter.self],
+            "CISmoothLinearGradient" : [PGLLinearGradientFilter.self],
             
             kPSequencedFilter : [PGLSequencedFilters.self ] ,
             "CIAccordionFoldTransition" : [PGLTransitionFilter.self ],
@@ -73,4 +75,9 @@ class CIFilterToPGLFilter {
             "CIConvolutionRGB9Horizontal" : [PGLConvolutionFilter.self],
             "CIConvolutionRGB9Vertical" : [PGLConvolutionFilter.self]
             ]
+
+    /// ciFilterNames saved by older versions with the plain PGLSourceFilter class that now
+    /// load into the first Map class - the saved parms are the same, so the stack opens
+    /// in the new interface. See PGLFilterCategory #getFilterDescriptor
+    static let LegacyPlainClassFilters: Set<String> = ["CILinearGradient", "CISmoothLinearGradient"]
 }

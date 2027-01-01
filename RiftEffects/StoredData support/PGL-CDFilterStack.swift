@@ -655,7 +655,7 @@ extension PGLSourceFilter {
                 }
             }
         }
-        for aParm in nonImageParms() {
+        for aParm in persistedParms() {
             if let thisStoredValue = aParm.storedParmValue{
                 thisStoredValue.managedObjectContext?.refresh(thisStoredValue, mergeChanges: false)
                 aParm.storedParmValue = nil
@@ -687,7 +687,7 @@ extension PGLSourceFilter {
             // 4EntityModel
             /// create a CDParmValue for every parm that is not an image parm
 //        let parmValues = NSMutableSet()
-        for aParm in nonImageParms() {
+        for aParm in persistedParms() {
           aParm.storedParmValue = moContext.rehome(aParm.storedParmValue)
           aParm.storeParmValue(moContext: moContext)
           aParm.storeVaryRate()
@@ -737,6 +737,7 @@ extension PGLSourceFilter {
     func nonImageParms() -> [PGLFilterAttribute] {
         return attributes.filter({!($0 is PGLFilterAttributeImage )} )
     }
+
 }  // ================ end extension PGLSourceFilter =========================
 
 extension PGLFilterAttributeImage {
